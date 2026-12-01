@@ -256,6 +256,46 @@ function assertEqual(actual, expected, label) {
       await undo(attId); // 收尾
     });
 
+    // ── 2026-12-01 點名頁「今天調來的學員」get_today_rollcall.transfers_in ─────────────
+    const rollcall = () => rpc('get_today_rollcall', { p_member_db_id: seed.member_甲_id });
+    const moveTransfer = (code, days) => rpc('test_set_transfer_day', { p_member_id: code, p_offset_days: days });
+    const transfersIn = (r) => {
+      if (!Array.isArray(r.transfers_in)) throw new Error('回傳沒有 transfers_in（可能還沒貼 5_點名頁顯示調來學員.sql）');
+      return r.transfers_in;
+    };
+
+    await test('點名頁：點名者看得到今天調來的學員', async () => {
+      const row = transfersIn(await rollcall()).find(t => t.member_name === '測試丙');
+      if (!row) throw new Error('transfers_in 找不到「測試丙」（種子資料日期可能過期，重貼 seed.sql 再試）');
+      assertEqual(
+        [row.dharma_name, row.from_class_name, row.status, row.attended_at, row.late_mark],
+        ['傳調', '測試日班', '已登記', null, null], '調來學員欄位');
+    });
+
+    await test('點名頁：昨天／明天調來的學員不會出現', async () => {
+      // 先重設成昨天／明天並確認各有 1 筆，避免「根本沒資料」也算通過
+      assertEqual(await moveTransfer('900000004', -1), 1, '昨天調班筆數');
+      assertEqual(await moveTransfer('900000005', 1), 1, '明天調班筆數');
+      assertEqual(transfersIn(await rollcall()).map(t => t.member_name), ['測試丙'], '今天調來名單');
+    });
+
+    await test('點名頁：調來的學員不會混進 members，報到人數不變', async () => {
+      const ATTENDED = ['V', 'L', 'LL', 'A', 'M', 'ML', 'D', 'N', 'E']; // 同 ui/leader/rollcall.js
+      const summary = (r) => [r.members.map(m => m.name).sort(), r.members.filter(m => ATTENDED.includes(m.mark)).length];
+      const withTransfer = await rollcall();
+      assertEqual(transfersIn(withTransfer).length, 1, '有人調來時的筆數');
+      let without;
+      try {
+        await moveTransfer('900000003', 5);
+        without = await rollcall();
+      } finally {
+        await moveTransfer('900000003', 0); // 還原
+      }
+      assertEqual(without.transfers_in, [], '沒人調來時應該是空陣列');
+      assertEqual(summary(withTransfer), summary(without), '名單與報到人數');
+      assertEqual(summary(withTransfer)[0], ['測試甲', '測試乙'].sort(), '本班名單');
+    });
+
   }
 
   console.log('');

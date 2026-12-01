@@ -12,7 +12,7 @@
 BEGIN;
 
 -- 先清掉舊的測試資料（cascade 會連帶刪 members / sessions / attendance）
-DELETE FROM classes WHERE unit_id = 'TESTUNIT' AND class_id = 'TEST-CLASS-01';
+DELETE FROM classes WHERE unit_id = 'TESTUNIT' AND class_id IN ('TEST-CLASS-01', 'TEST-CLASS-02');
 DELETE FROM staff_accounts WHERE username = 'test_staff';
 
 -- 1) 測試用義工帳號（kiosk_* 系列函式都要求 p_staff_id 是有效義工才能呼叫）
@@ -50,6 +50,39 @@ FROM members mem
 JOIN classes  cl  ON cl.id  = mem.class_ref
 JOIN sessions ses ON ses.class_ref = cl.id
 WHERE cl.unit_id = 'TESTUNIT' AND cl.class_id = 'TEST-CLASS-01';
+
+-- 5) 點名頁「今天調來的學員」（2026-12-01）：測試甲當測試班的點名；另建一個日班，
+--    丙／丁／戊 三人分別在今天／昨天／明天調來測試班。
+--    日期一律用台北時間的今天（跟 get_today_rollcall 同算法），凌晨跑測試也不會差一天。
+INSERT INTO assignments (member_id, class_ref, role)
+SELECT '900000001', id, '點名' FROM classes
+WHERE unit_id = 'TESTUNIT' AND class_id = 'TEST-CLASS-01';
+
+WITH c AS (
+  INSERT INTO classes (unit_id, class_id, class_name, level, day_of_week, day_night, total_sessions, teacher)
+  VALUES ('TESTUNIT', 'TEST-CLASS-02', '測試日班', '中', '四', '日', 20, '測試法師')
+  RETURNING id
+), s AS (
+  INSERT INTO sessions (class_ref, date, week_num, is_held)
+  SELECT id, (now() AT TIME ZONE 'Asia/Taipei')::date, 2, true FROM c
+  RETURNING id
+), m AS (
+  INSERT INTO members (member_id, name, dharma_name, gender, group_id, group_num, class_ref)
+  SELECT v.member_id, v.name, v.dharma_name, '女', '女1組', v.group_num, c.id
+  FROM c, (VALUES
+    ('900000003', '測試丙', '傳調', '1-1'),
+    ('900000004', '測試丁', '傳昨', '1-2'),
+    ('900000005', '測試戊', '傳明', '1-3')
+  ) AS v(member_id, name, dharma_name, group_num)
+  RETURNING id, member_id
+)
+INSERT INTO transfers (member_ref, from_session_ref, to_class_ref, to_date, status, registered_by)
+SELECT m.id, s.id, tc.id,
+       (now() AT TIME ZONE 'Asia/Taipei')::date
+         + CASE m.member_id WHEN '900000004' THEN -1 WHEN '900000005' THEN 1 ELSE 0 END,
+       '已登記', '本人'
+FROM m, s, classes tc
+WHERE tc.unit_id = 'TESTUNIT' AND tc.class_id = 'TEST-CLASS-01';
 
 COMMIT;
 
@@ -154,6 +187,34 @@ AS $$
 $$;
 REVOKE EXECUTE ON FUNCTION test_shift_attendance_days(bigint, int) FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION test_shift_attendance_days(bigint, int) TO anon;
+
+-- ============================================================
+-- 2026-12-01 新增：點名頁「今天調來的學員」（get_today_rollcall.transfers_in）測試用輔助 RPC
+-- ============================================================
+
+-- test_set_transfer_day：把某測試學員的調班日期設成「台北今天 + N 天」，回傳改到幾筆
+-- （測「有沒有人調來，members 與報到人數都一樣」時，暫時把人移走再移回來）
+CREATE OR REPLACE FUNCTION test_set_transfer_day(p_member_id text, p_offset_days int)
+RETURNS int
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE v_count int;
+BEGIN
+  UPDATE transfers t
+     SET to_date = (now() AT TIME ZONE 'Asia/Taipei')::date + p_offset_days
+    FROM members m
+    JOIN classes c ON c.id = m.class_ref
+   WHERE t.member_ref = m.id
+     AND m.member_id = p_member_id
+     AND c.unit_id = 'TESTUNIT';
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION test_set_transfer_day(text, int) FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION test_set_transfer_day(text, int) TO anon;
 
 -- 驗收：應該要看到 staff_id 跟兩個 member 的 id 都不是 null
 SELECT test_get_seed_ids();

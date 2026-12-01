@@ -36,6 +36,8 @@
 - ingest_kiosk_attendance：刷卡同步不能覆蓋既有的 group_id
 - kiosk_undo_makeup_attendance（櫃台撤銷這筆，2026-11-25）：完成後撤銷還原待補課/M→O、
   只到場／尚未補完撤銷、同堂多次只刪最後一筆、非當天／不存在 id／無效義工被擋
+- get_today_rollcall（點名頁今天調來的學員，2026-12-01）：看得到當天調來的人、
+  昨天／明天的不出現、不混進 members 且報到人數不變
 
 之後要加新案例，照 test/run.js 裡 test(...) 的寫法複製一段來改；
 需要新的種子資料（例如新學員、新班別），改 test/seed.sql 的 test_get_seed_ids()，

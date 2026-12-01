@@ -1,4 +1,8 @@
-移交手冊.md：資料庫修正對照表補 11/25 一列（櫃台撤銷這筆：新增 kiosk_undo_makeup_attendance、kiosk_get_today_log 多回傳 attendance_id／makeup_id）
+點名頁上方新增「今天調來的學員」（日夜補），只列當天，不計入本班報到／未到人數
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WyNG4FHCRMMqPwcVbVdCxG
+- db/full_setup_all_in_one.sql：get_today_rollcall 多回傳 transfers_in（簽章與權限不變）
+- ui/leader/rollcall.js：新增 _renderTransfersIn，淡黃底區塊放在整班出席表上方，沒有資料就不顯示
+- test：新增 3 項點名頁測試、調班種子資料與 1 支測試輔助 RPC
+- 移交手冊.md：資料庫修正對照表補 2026-12-01 一列
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

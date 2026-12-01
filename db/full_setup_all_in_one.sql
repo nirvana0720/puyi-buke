@@ -1050,6 +1050,26 @@ BEGIN
         AND m2.status = '在學'
         AND mk.status = '已完成'
         AND a2.mark IN ('M', 'ML')
+    ),
+    -- 今天從別班調來本班上課的學員（日夜補）。獨立一個 key，不併入 members，
+    -- 避免影響報到／未到人數統計
+    'transfers_in', (
+      SELECT COALESCE(jsonb_agg(
+        jsonb_build_object(
+          'member_name',     m3.name,
+          'dharma_name',     m3.dharma_name,
+          'from_class_name', c3.class_name,
+          'status',          t.status,
+          'attended_at',     t.attended_at,
+          'late_mark',       t.late_mark
+        ) ORDER BY (t.status = '已登記') DESC, t.attended_at, m3.name
+      ), '[]'::jsonb)
+      FROM transfers t
+      JOIN members  m3 ON m3.id = t.member_ref
+      JOIN sessions s3 ON s3.id = t.from_session_ref
+      JOIN classes  c3 ON c3.id = s3.class_ref
+      WHERE t.to_class_ref = v_class_ref
+        AND t.to_date = v_today
     )
   ) INTO v_result;
 
