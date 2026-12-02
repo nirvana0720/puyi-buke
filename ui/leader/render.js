@@ -144,6 +144,14 @@ function renderBoard(rows, mode, leaderDbId, sb) {
   `;
   container.appendChild(titleEl);
 
+  // ── 今天調來的學員（日夜補，transfers_in.js 共用區塊；沒資料就整區不顯示）──
+  const transfersHtml = window.TransfersIn?.renderTransfersIn(rows.transfersIn) || '';
+  if (transfersHtml) {
+    const transfersEl = document.createElement('div');
+    transfersEl.innerHTML = transfersHtml;
+    container.appendChild(transfersEl);
+  }
+
   // ── 即將逾期（≤14 天，含已逾期）——先算好供 KPI 使用 ─────────
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const urgentMakeups = [];

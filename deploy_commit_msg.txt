@@ -1,8 +1,11 @@
-點名頁上方新增「今天調來的學員」（日夜補），只列當天，不計入本班報到／未到人數
+班長看板最上方新增「今天調來的學員」（日夜補），只列當天；學長看板不變
 
-- db/full_setup_all_in_one.sql：get_today_rollcall 多回傳 transfers_in（簽章與權限不變）
-- ui/leader/rollcall.js：新增 _renderTransfersIn，淡黃底區塊放在整班出席表上方，沒有資料就不顯示
-- test：新增 3 項點名頁測試、調班種子資料與 1 支測試輔助 RPC
-- 移交手冊.md：資料庫修正對照表補 2026-12-01 一列
+- db/full_setup_all_in_one.sql：get_class_view 多回傳 transfers_in（子查詢同 get_today_rollcall，簽章與權限不變）
+- ui/leader/transfers_in.js：新檔，「今天調來的學員」區塊從 rollcall.js 搬出，點名頁與班長看板共用（點名頁畫面不變）
+- ui/leader/board.js：fetchStudentStatsViaRpc 回傳的 rows 多掛 transfersIn
+- ui/leader/render.js：renderBoard 在班別標題下方插入調來學員區塊，沒有資料不顯示
+- ui/home/index.html、ui/leader/index.html：載入 transfers_in.js
+- test：班長指派種子資料＋3 項班長看板測試
+- 移交手冊.md：資料庫修正對照表補 2026-12-02 一列
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

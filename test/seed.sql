@@ -58,6 +58,12 @@ INSERT INTO assignments (member_id, class_ref, role)
 SELECT '900000001', id, '點名' FROM classes
 WHERE unit_id = 'TESTUNIT' AND class_id = 'TEST-CLASS-01';
 
+-- 2026-12-02 班長看板「今天調來的學員」（get_class_view.transfers_in）：測試乙當測試班的班長
+-- （不用測試甲兼任：get_class_view 用 SELECT role INTO 取單筆，同人同班兩筆角色會取到哪筆不一定）
+INSERT INTO assignments (member_id, class_ref, role)
+SELECT '900000002', id, '班長' FROM classes
+WHERE unit_id = 'TESTUNIT' AND class_id = 'TEST-CLASS-01';
+
 WITH c AS (
   INSERT INTO classes (unit_id, class_id, class_name, level, day_of_week, day_night, total_sessions, teacher)
   VALUES ('TESTUNIT', 'TEST-CLASS-02', '測試日班', '中', '四', '日', 20, '測試法師')

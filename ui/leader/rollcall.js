@@ -61,51 +61,7 @@ function _renderMakeupCompletions(records) {
     </div>`;
 }
 
-// 「已到」的到場時間（固定用台北時間顯示，例：19:05）
-function _formatArrivalTime(attendedAt) {
-  if (!attendedAt) return '';
-  return new Date(attendedAt).toLocaleTimeString('zh-TW', {
-    timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  });
-}
-
-const TRANSFER_STATUS_MAP = {
-  '已登記': { label: '還沒到', cls: 'warn'   },
-  '已出席': { label: '已到',   cls: 'pass'   },
-  '未到':   { label: '未到',   cls: 'danger' },
-};
-const TRANSFER_LATE_MARKS = new Set(['L', 'LL', 'A']);
-
-// 今天從別班調來本班的學員（日夜補）；後端已排序（還沒到的在前），沒有資料就整區不顯示
-function _renderTransfersIn(records) {
-  if (!records || !records.length) return '';
-  const rows = records.map(r => {
-    const info = TRANSFER_STATUS_MAP[r.status] || { label: r.status || '—', cls: '' };
-    const time = r.status === '已出席' ? _formatArrivalTime(r.attended_at) : '';
-    const late = TRANSFER_LATE_MARKS.has(r.late_mark) ? _markBadge(r.late_mark) : '';
-    return `
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
-                  padding:10px 12px;border-top:1px solid var(--warn-line);font-size:18px">
-        <div>
-          <span style="font-weight:500">${r.member_name}${r.dharma_name ? `（${r.dharma_name}）` : ''}</span>
-          <span style="color:var(--warn-tx);margin-left:6px">${r.from_class_name || ''}</span>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--surface);
-                    padding:4px;border-radius:var(--r-pill)">
-          <span class="buke-badge ${info.cls}" style="font-size:16px">${info.label}${time ? ` ${time}` : ''}</span>
-          ${late}
-        </div>
-      </div>`;
-  }).join('');
-  return `
-    <div style="background:var(--warn-bg);border:2px solid var(--warn-bar);border-radius:var(--r-md);
-                overflow:hidden;margin-bottom:16px">
-      <div style="padding:10px 12px;font-size:20px;font-weight:500;color:var(--warn-tx)">
-        今天調來的學員（${records.length} 位）
-      </div>
-      ${rows}
-    </div>`;
-}
+// 「今天調來的學員」區塊已搬到 transfers_in.js（2026-12-02，與班長看板共用）
 
 const ATTENDED_MARKS = new Set(['V', 'L', 'LL', 'A', 'M', 'ML', 'D', 'N', 'E']);
 
@@ -168,7 +124,7 @@ function renderRollcall(container, data) {
     </div>
     ${summaryHtml}
     ${syncNoteHtml}
-    ${_renderTransfersIn(data.transfers_in)}
+    ${window.TransfersIn.renderTransfersIn(data.transfers_in)}
     ${noticeHtml}
     ${_renderMakeupCompletions(data.makeup_completions)}
     ${groupsHtml || '<p class="buke-empty">此班目前無在學學員。</p>'}

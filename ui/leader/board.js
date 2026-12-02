@@ -108,7 +108,7 @@ async function fetchStudentStatsViaRpc(sb, memberDbId, role) {
   const { class_name, total_sessions, members } = data;
   const total = total_sessions || 0;
 
-  return (members || []).map(m => {
+  const rows = (members || []).map(m => {
     const marks = (m.marks || []).filter(Boolean);
     const stats = calcStats(marks, total, m.unregistered_absences || [], m.makeups || []);
     return {
@@ -125,6 +125,9 @@ async function fetchStudentStatsViaRpc(sb, memberDbId, role) {
       ...stats,
     };
   });
+  // 今天調來本班的學員（只有 get_class_view 會回傳；學長看板沒有 → 空陣列，不顯示）
+  rows.transfersIn = data.transfers_in || [];
+  return rows;
 }
 
 if (typeof window !== 'undefined') {

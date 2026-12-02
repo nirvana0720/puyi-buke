@@ -296,6 +296,44 @@ function assertEqual(actual, expected, label) {
       assertEqual(summary(withTransfer)[0], ['測試甲', '測試乙'].sort(), '本班名單');
     });
 
+    // ── 2026-12-02 班長看板「今天調來的學員」get_class_view.transfers_in ─────────────
+    // 沿用上面點名頁的種子資料（丙今天、丁昨天、戊明天調來測試班），班長是測試乙
+    const classView = () => rpc('get_class_view', { p_member_db_id: seed.member_乙_id });
+    const classTransfersIn = (r) => {
+      if (!Array.isArray(r.transfers_in)) throw new Error('回傳沒有 transfers_in（可能還沒貼 6_班長看板顯示調來學員.sql，或測試乙還沒指派班長→重貼 seed.sql）');
+      return r.transfers_in;
+    };
+
+    await test('班長看板：班長看得到今天調來的學員', async () => {
+      const row = classTransfersIn(await classView()).find(t => t.member_name === '測試丙');
+      if (!row) throw new Error('transfers_in 找不到「測試丙」（種子資料日期可能過期，重貼 seed.sql 再試）');
+      assertEqual(
+        [row.dharma_name, row.from_class_name, row.status, row.attended_at, row.late_mark],
+        ['傳調', '測試日班', '已登記', null, null], '調來學員欄位');
+    });
+
+    await test('班長看板：昨天／明天調來的學員不會出現', async () => {
+      assertEqual(await moveTransfer('900000004', -1), 1, '昨天調班筆數');
+      assertEqual(await moveTransfer('900000005', 1), 1, '明天調班筆數');
+      assertEqual(classTransfersIn(await classView()).map(t => t.member_name), ['測試丙'], '今天調來名單');
+    });
+
+    await test('班長看板：members 內容與人數不因調來學員改變', async () => {
+      const withTransfer = await classView();
+      assertEqual(classTransfersIn(withTransfer).length, 1, '有人調來時的筆數');
+      let without;
+      try {
+        await moveTransfer('900000003', 5);
+        without = await classView();
+      } finally {
+        await moveTransfer('900000003', 0); // 還原
+      }
+      assertEqual(without.transfers_in, [], '沒人調來時應該是空陣列');
+      assertEqual(withTransfer.members, without.members, 'members 內容');
+      assertEqual([withTransfer.class_name, withTransfer.total_sessions], [without.class_name, without.total_sessions], '班名與總堂數');
+      assertEqual(withTransfer.members.map(m => m.name).sort(), ['測試甲', '測試乙'].sort(), '本班名單');
+    });
+
   }
 
   console.log('');
