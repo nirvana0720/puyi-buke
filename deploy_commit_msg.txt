@@ -1,4 +1,5 @@
-移交手冊.md：最後更新日與「全新安裝免補跑」日期改為 115 年 12 月 2 日（安裝檔已含到 12/02：撤銷這筆、調來的學員）
+需要關懷名單：缺課未補達 3 堂以上即列入，已確定無法結業者另以紅字註明
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01WyNG4FHCRMMqPwcVbVdCxG
+ui/leader/index.html 補載入 render_lists.js
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -181,7 +181,7 @@ function renderBoard(rows, mode, leaderDbId, sb) {
   // ── KPI 磚（render_lists.js）────────────────────────────────
   container.appendChild(buildKpiSection(active, mode, urgentMakeups));
 
-  // ── 紅燈名單（永遠顯示，render_lists.js）────────────────────
+  // ── 需要關懷名單（needs_care，永遠顯示，render_lists.js）──────
   container.appendChild(buildRedLightList(active, mode));
 
   // ── 已登記補課（未逾期，可改時間，render_lists.js，2026-08-13 新增）───
@@ -208,11 +208,12 @@ function renderBoard(rows, mode, leaderDbId, sb) {
   if (mode === 'class') {
     container.appendChild(buildGroupedRiskSection(active, needCredit, leaderDbId, sb));
   } else {
-    const care = active.filter(r => r.red_light);
-    const pass = active.filter(r => !r.red_light && r.can_graduate);
-    const warn = active.filter(r => !r.red_light && !r.can_graduate);
+    // 2026-12-05：care 區改用 needs_care（缺課未補滿 3 堂或已確定無法結業），warn／pass 都排除 needs_care，避免同一人重複出現
+    const care = active.filter(r => r.needs_care);
+    const pass = active.filter(r => !r.needs_care && r.can_graduate);
+    const warn = active.filter(r => !r.needs_care && !r.can_graduate);
 
-    if (care.length) container.appendChild(buildSection('🔴 需要關懷（紅燈）', 'care', care, needCredit, leaderDbId, sb));
+    if (care.length) container.appendChild(buildSection('🔴 需要關懷',         'care', care, needCredit, leaderDbId, sb));
     if (warn.length) container.appendChild(buildSection('⏳ 穩定上課中',       'warn', warn, needCredit, leaderDbId, sb));
     if (pass.length) container.appendChild(buildSection('✅ 穩定達標',         'pass', pass, needCredit, leaderDbId, sb));
   }
@@ -240,23 +241,25 @@ function buildSection(title, cls, members, needCredit, leaderDbId, sb) {
 /**
  * 班長視圖：依 group_id 分組，每組顯示小計標題 + 組內風險卡片
  * 2026-08-13 補記：班級人數一多（100+人）原本每組都全展開，頁面要滑到天荒地老。
- * 改成：①頂部加一排可點的組別導覽 pill（含紅燈組標紅字＋人數，點下去直接跳到該組）；
- * ②每組用 <details> 包起來，預設收合，只有組內有紅燈學員的組自動展開；③組內排序不變。
+ * 改成：①頂部加一排可點的組別導覽 pill（含需關懷組標紅字＋人數，點下去直接跳到該組）；
+ * ②每組用 <details> 包起來，預設收合，只有組內有需關懷學員的組自動展開；③組內排序不變。
  * 用 120 人／8 組假資料量測過：頁面總高度從約 10280px 降到約 4260px（減少近六成）。
  * 搜尋框（filterBoardByName）搭配這裡新增的 dataset.defaultOpen，會在搜到人時自動展開
- * 該組、清空搜尋則還原成原本（有紅燈才展開）的收合狀態。
+ * 該組、清空搜尋則還原成原本（有需關懷學員才展開）的收合狀態。
+ * 2026-12-05：pill 人數、組標題人數、預設展開、卡片樣式都改用 needs_care（不再只看 red_light）；
+ * 組內排序：red_light → 其他 needs_care → 未達標 → 達標，同一人只出現一次。
  */
 function buildGroupedRiskSection(active, needCredit, leaderDbId, sb) {
   const wrap = document.createElement('div');
 
   const groupIds = [...new Set(active.map(r => r.group_id || ''))].sort();
 
-  // ── 頂部導覽 pill 列：跳轉到任一組，紅燈組標紅字＋人數 ──
+  // ── 頂部導覽 pill 列：跳轉到任一組，有需關懷學員的組標紅字＋人數 ──
   const nav = document.createElement('div');
   nav.className = 'group-nav';
   for (const gid of groupIds) {
     const members = active.filter(r => (r.group_id || '') === gid);
-    const careCount = members.filter(r => r.red_light).length;
+    const careCount = members.filter(r => r.needs_care).length;
     const anchor = `grp-${gid || '未分組'}`;
     const a = document.createElement('a');
     a.href = `#${anchor}`;
@@ -269,7 +272,7 @@ function buildGroupedRiskSection(active, needCredit, leaderDbId, sb) {
   for (const gid of groupIds) {
     const members = active.filter(r => (r.group_id || '') === gid);
     const count   = members.length;
-    const careCount = members.filter(r => r.red_light).length;
+    const careCount = members.filter(r => r.needs_care).length;
 
     const avgAttend = count
       ? Math.round(members.reduce((s, r) => s + (r.held > 0 ? r.physical / r.held * 100 : 0), 0) / count)
@@ -296,14 +299,15 @@ function buildGroupedRiskSection(active, needCredit, leaderDbId, sb) {
 
     const sorted = [
       ...members.filter(r => r.red_light),
-      ...members.filter(r => !r.red_light && !r.can_graduate),
-      ...members.filter(r => r.can_graduate),
+      ...members.filter(r => !r.red_light && r.needs_care),
+      ...members.filter(r => !r.needs_care && !r.can_graduate),
+      ...members.filter(r => !r.needs_care && r.can_graduate),
     ];
 
     const grid = document.createElement('div');
     grid.className = 'buke-grid';
     for (const m of sorted) {
-      const sectionCls = m.red_light ? 'care' : m.can_graduate ? 'pass' : 'warn';
+      const sectionCls = m.needs_care ? 'care' : m.can_graduate ? 'pass' : 'warn';
       grid.appendChild(buildCard(m, sectionCls, needCredit, leaderDbId, sb));
     }
     details.appendChild(grid);
@@ -320,7 +324,8 @@ function buildCard(m, sectionCls, needCredit, leaderDbId, sb) {
   // 供搜尋框比對用（人多的班要能直接打名字/法名找人，見 filterBoardByName）
   card.dataset.search = `${m.name || ''} ${m.dharma_name || ''}`.toLowerCase();
 
-  const badgeText = sectionCls === 'care' ? '紅燈'
+  // 2026-12-05：紅色卡片字樣分兩種——已確定無法結業（red_light）／其餘需關懷（缺課未補滿 3 堂）
+  const badgeText = sectionCls === 'care' ? (m.red_light ? '已確定無法結業' : '需關懷')
     : sectionCls === 'pass' ? '達標' : '上課中';
   const badgeCls  = sectionCls === 'care' ? 'danger'
     : sectionCls === 'pass' ? 'pass' : 'warn';
@@ -475,7 +480,7 @@ function filterBoardByName(query) {
     // （見 render_lists.js buildRegisteredMakeupSection、render.js buildGroupedRiskSection）。
     // 搜尋有命中時要自動展開該區塊，否則卡片雖然沒被 display:none，但因為外層 <details>
     // 是收合的，畫面上還是看不到；清空搜尋則還原成各自建立時記下的預設收合狀態
-    // （dataset.defaultOpen：已登記補課永遠是 1，依組別卡片牆則是有紅燈學員才 1）。
+    // （dataset.defaultOpen：已登記補課永遠是 1，依組別卡片牆則是有需關懷學員〔needs_care〕才 1）。
     const details = grid.closest('details');
     if (details && details.dataset.defaultOpen !== undefined) {
       details.open = q ? anyVisible : details.dataset.defaultOpen === '1';

@@ -1,5 +1,5 @@
 // 職責：學長/班長看板頂部各種統計表格渲染
-// KPI 磚、紅燈名單、即將逾期表、缺課尚未登記表
+// KPI 磚、需要關懷名單、即將逾期表、缺課尚未登記表
 // 依賴：LEADER_MARK_LABEL（render.js 定義的全域常數）
 
 'use strict';
@@ -86,7 +86,9 @@ function buildKpiSection(active, mode, urgentMakeups) {
 }
 
 /**
- * 🔴 需要關懷（缺課超過3堂）名單，永遠顯示
+ * 🔴 需要關懷名單，永遠顯示
+ * 2026-12-05：改列 needs_care（目前還沒補的缺課 ≥3 堂，或已確定無法結業 red_light），
+ * 原本只列 red_light，缺很多堂但還救得回來的學員看不到。red_light 者在該列用紅字註明。
  * @param {StudentRow[]} active
  * @param {string}       mode  'leader' | 'class'
  * @returns {HTMLElement}
@@ -97,7 +99,9 @@ function buildRedLightList(active, mode) {
   // 2026-08-13 補記：原本這裡沒有筆數上限，紅燈一多（例如 20 人）就會整批列出，
   // 把頁面拉得很長。改用跟「缺課尚未登記補課」（buildUnregisteredSection）同一套
   // 「預設只顯示前 5 筆＋顯示全部」做法，並在標題直接標出總人數，一眼看出規模。
-  const redRows = active.filter(r => r.red_light).sort((a, b) => (b.absent || 0) - (a.absent || 0));
+  // 2026-12-05：排序改成已確定無法結業（red_light）在前，其次缺課堂數由多到少
+  const redRows = active.filter(r => r.needs_care).sort((a, b) =>
+    (b.red_light ? 1 : 0) - (a.red_light ? 1 : 0) || (b.absent || 0) - (a.absent || 0));
   const VISIBLE_COUNT = 5;
 
   const wrap = document.createElement('div');
@@ -105,7 +109,7 @@ function buildRedLightList(active, mode) {
 
   const h = document.createElement('div');
   h.className = 'buke-section care';
-  h.textContent = `🔴 需要關懷（缺課超過3堂，共 ${redRows.length} 人）`;
+  h.textContent = `🔴 需要關懷（缺課未補達3堂以上，共 ${redRows.length} 人）`;
   wrap.appendChild(h);
 
   if (!redRows.length) {
@@ -136,7 +140,9 @@ function buildRedLightList(active, mode) {
     const groupTd = showGroup ? `<td style="padding:5px 8px">${r.group_id || ''}</td>` : '';
     tr.innerHTML = `
       ${groupTd}
-      <td style="padding:5px 8px">${r.name}</td>
+      <td style="padding:5px 8px">${r.name}${r.red_light
+        ? '<span class="care-unrecoverable" style="color:var(--danger);font-size:0.9em;margin-left:6px">已確定無法結業</span>'
+        : ''}</td>
       <td style="padding:5px 8px;color:var(--danger)">${r.absent} 堂</td>
       <td style="padding:5px 8px">${gap} 堂</td>
     `;

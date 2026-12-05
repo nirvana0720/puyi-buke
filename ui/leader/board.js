@@ -64,6 +64,11 @@ function calcStats(marks, total, unregisteredAbsences = [], makeups = []) {
         || overdue_absent > max_absent
         || (total_credit + remaining + stillFixable) < need_credit);
 
+  // 需要關懷（2026-12-05）：目前還沒補的缺課（absent，含已登記未完成）達門檻，或已確定無法結業（red_light）。
+  // 只影響看板「需要關懷」名單與卡片分區，不影響 red_light／can_graduate／diligent 的算法。
+  const CARE_ABSENT_THRESHOLD = 3;
+  const needs_care = absent >= CARE_ABSENT_THRESHOLD || red_light;
+
   // 全勤：有出席紀錄且全是 V
   const perfect = held > 0 && marks.every(m => m === 'V');
 
@@ -81,7 +86,7 @@ function calcStats(marks, total, unregisteredAbsences = [], makeups = []) {
 
   return {
     physical, absent, makeup, total_credit, total_absent, overdue_absent,
-    can_graduate, red_light,
+    can_graduate, red_light, needs_care,
     need_physical, need_credit, max_absent,
     held, total,
     perfect, diligent,
