@@ -41,7 +41,7 @@ function rpc(name, params) {
       method: 'POST',
       headers: {
         'apikey': SUPABASE_ANON_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+        // 2026-12-07：新式金鑰（sb_publishable_／sb_secret_）不是 JWT，不可放 Authorization 標頭，只送 apikey
         'Content-Type': 'application/json',
         'Content-Length': body.length,
       },

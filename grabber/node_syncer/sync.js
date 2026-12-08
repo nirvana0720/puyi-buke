@@ -64,7 +64,7 @@ async function supabaseRpc(fn, params) {
   const body = Buffer.from(JSON.stringify(params || {}), 'utf8');
   const res = await httpRequest(SUPABASE_URL + '/rest/v1/rpc/' + fn, 'POST', {
     'apikey': SUPABASE_ANON_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+    // 2026-12-07：新式金鑰（sb_publishable_／sb_secret_）不是 JWT，不可放 Authorization 標頭，只送 apikey
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': body.length,
   }, body, 30000);
@@ -83,7 +83,7 @@ async function writeCronLog(row) {
     const body = Buffer.from(JSON.stringify(row), 'utf8');
     await httpRequest(SUPABASE_URL + '/rest/v1/cron_sync_log', 'POST', {
       'apikey': SUPABASE_ANON_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+      // 2026-12-07：新式金鑰（sb_publishable_／sb_secret_）不是 JWT，不可放 Authorization 標頭，只送 apikey
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': body.length,
     }, body, 15000);

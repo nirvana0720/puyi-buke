@@ -1,5 +1,6 @@
-需要關懷名單：缺課未補達 3 堂以上即列入，已確定無法結業者另以紅字註明
+同步程式與測試腳本改用新式 Supabase 金鑰
 
-ui/leader/index.html 補載入 render_lists.js
+grabber/node_syncer/sync.js、test/run.js：新式金鑰（sb_publishable_／sb_secret_）不是 JWT，
+移除 Authorization 標頭，只送 apikey
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
