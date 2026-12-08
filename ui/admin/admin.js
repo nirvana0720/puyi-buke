@@ -20,7 +20,7 @@ function detectLevel(className) {
 async function fetchClasses(sb) {
   const { data, error } = await sb
     .from('classes')
-    .select('id,class_name,level,day_of_week,day_night,total_sessions,teacher,status,unit_id,class_id')
+    .select('id,class_name,level,day_of_week,day_night,total_sessions,teacher,status,unit_id,class_id,updated_at')
     .order('status').order('class_name');
   if (error) throw new Error(`取班別失敗：${error.message}`);
   return data || [];

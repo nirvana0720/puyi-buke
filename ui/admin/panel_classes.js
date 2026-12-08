@@ -1,4 +1,5 @@
 // 職責：班別設定面板——列出進行中/準備中班別、編輯、新增、結業封存、新班啟用
+// 刪除班別與「已結業班別」收合清單在 panel_classes_delete.js（window.ClassDelete）
 // 依賴：window.AdminData（admin.js）
 
 'use strict';
@@ -584,10 +585,13 @@
           style="font-size:14px;background:var(--muted)">結業封存</button>` : ''}
         ${isReady ? `<button class="buke-btn btn-activate"
           style="font-size:14px">新班啟用</button>` : ''}
+        ${isReady ? `<button class="buke-btn buke-btn-ghost btn-delete-class"
+          style="font-size:14px;color:var(--danger-tx)">🗑 刪除班別</button>` : ''}
       </div>
       <div class="edit-area"></div>
       <div class="sessions-area" style="margin-top:10px"></div>
       <div class="bind-area" style="margin-top:10px"></div>
+      <div class="delete-area" style="margin-top:10px"></div>
       <div class="confirm-area" style="display:none;margin-top:10px;padding:10px;
            background:var(--surface);border-radius:var(--r-md);border:1px solid var(--line)">
         <p class="confirm-msg" style="font-size:15px;margin-bottom:10px"></p>
@@ -668,6 +672,11 @@
       card.querySelector('.btn-confirm-no').onclick = () => { confirmArea.style.display = 'none'; };
     });
 
+    // 刪除班別（只有準備中顯示；已結業的在下方收合清單）
+    card.querySelector('.btn-delete-class')?.addEventListener('click', () => {
+      window.ClassDelete.renderDeleteForm(sb, card.querySelector('.delete-area'), cls, onRefresh);
+    });
+
     return card;
   }
 
@@ -698,6 +707,7 @@
 
       for (const cls of active) container.querySelector('#cls-active').appendChild(buildClassCard(sb, cls, refresh, classes));
       for (const cls of ready)  container.querySelector('#cls-ready').appendChild(buildClassCard(sb, cls, refresh, classes));
+      if (window.ClassDelete) container.appendChild(window.ClassDelete.buildClosedSection(sb, classes, refresh));
 
       // 新增班別
       container.querySelector('#btn-new-class').addEventListener('click', () => {

@@ -1,6 +1,10 @@
-同步程式與測試腳本改用新式 Supabase 金鑰
+後台班別設定：新增「刪除班別」與「已結業班別」清單
 
-grabber/node_syncer/sync.js、test/run.js：新式金鑰（sb_publishable_／sb_secret_）不是 JWT，
-移除 Authorization 標頭，只送 apikey
+ui/admin/panel_classes_delete.js（新檔）：準備中、已結業的班可刪除；刪除前列出學員、堂次、
+補課、日夜補、角色指派筆數，須輸入完整班名才能按刪除。先清 attendance_edit_log 再刪班別，
+其餘資料由資料庫連帶刪除。班別設定頁最下方新增收合的「已結業班別」清單。
+panel_classes.js、admin.js（fetchClasses 多取 updated_at）、index.html（載入新檔）。
+純前端，不需執行 SQL。
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WyNG4EYi3Y7uc3S7H4kCJN
