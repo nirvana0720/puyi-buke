@@ -1,10 +1,7 @@
-後台班別設定：新增「刪除班別」與「已結業班別」清單
+移交手冊.md：常見問題新增「綁定代碼時誤按合併，兩班學員混在一起」
 
-ui/admin/panel_classes_delete.js（新檔）：準備中、已結業的班可刪除；刪除前列出學員、堂次、
-補課、日夜補、角色指派筆數，須輸入完整班名才能按刪除。先清 attendance_edit_log 再刪班別，
-其餘資料由資料庫連帶刪除。班別設定頁最下方新增收合的「已結業班別」清單。
-panel_classes.js、admin.js（fetchClasses 多取 updated_at）、index.html（載入新檔）。
-純前端，不需執行 SQL。
+說明原因（查詢今日班表只列正在上課的班、zenclass 班名為簡稱）、預防方式，
+以及剛開課時用後台「刪除班別」刪掉兩班重建的步驟（角色指派要先記下）。最後更新日期改為 115/12/08。
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WyNG4EYi3Y7uc3S7H4kCJN
