@@ -1,7 +1,6 @@
-新增 Word 版移交手冊 2026_補課系統移交手冊_20261208.docx
+移除舊版 Word 移交手冊 2026_補課系統移交手冊_20261202.docx
 
-由 20261202 版加上 12/08 的更新：最後更新日改為 115/12/08，常見問題新增
-「綁定代碼時誤按合併，兩班學員混在一起」，內容與 移交手冊.md 相同。
+已由 2026_補課系統移交手冊_20261208.docx 取代，避免分院拿到舊版。
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WyNG4EYi3Y7uc3S7H4kCJN
