@@ -1,9 +1,8 @@
-執事稱呼設定搬到「角色指派」頁最上面
+稽核比對：日補、夜補不再列為差異；表格表頭改靠左
 
-- 新增 ui/admin/panel_role_labels.js：執事稱呼卡片（自己的儲存按鈕；資料庫未執行 11 號時顯示提醒）
-- panel_assign.js：頁面最上面放執事稱呼卡片
-- panel_makeup_rules.js：還原，不再放執事稱呼（跟補課規定無關）
-- admin/index.html 載入新檔；11 號修正檔與移交手冊的設定位置說明同步改
+- domain/zenclass_audit.js：官方 V、我方 D（日補）或 N（夜補）都是出席，視為一致；官方空白或缺席仍會列出
+- domain/zenclass_audit.test.js：補上對應測試
+- ui/theme.css：.buke-table 表頭靠左、欄位加間距（立即同步、名單核對同一套樣式一起改）
 - 資料庫不用改
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
