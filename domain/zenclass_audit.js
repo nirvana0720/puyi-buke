@@ -139,13 +139,13 @@ async function runAudit(sb, opts) {
         items = await Sync.fetchAttendRecords(fetchFn, apiBase, sess.date, snapshot.class_id, unitId);
       } catch (e) {
         if (typeof console !== 'undefined') console.warn('[稽核] 官方查詢失敗', cls.class_name, sess.date, e.detail || e);
-        rows.push({ class_name: cls.class_name, date: sess.date, member_id: '', name: '', status: '',
+        rows.push({ class_ref: cls.class_ref, class_name: cls.class_name, date: sess.date, member_id: '', name: '', status: '',
           official_mark: '', our_mark: '', source: '', type: T_FAILED,
           note: e && e.kind === 'network' ? Sync.friendlyError(e) : '' });
         continue;
       }
       compareSession({ className: cls.class_name, date: sess.date, officialItems: items,
-        ourMembers: sess.members || [], rosterMap }).forEach(r => rows.push(r));
+        ourMembers: sess.members || [], rosterMap }).forEach(r => rows.push({ ...r, class_ref: cls.class_ref }));
     }
   }
   return { rows, skipped, totalSessions, classCount: list.length };
