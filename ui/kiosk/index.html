@@ -192,11 +192,11 @@
     <span style="font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-left:auto">
       日期：<input type="date" id="date-picker" class="buke-input" data-date-float>
     </span>
-    <button id="btn-zen-sync" class="buke-btn buke-btn-ghost" style="font-size:14px;padding:6px 12px">同步這天報到</button>
+    <button id="btn-zen-sync" class="buke-btn buke-btn-ghost" style="font-size:14px;padding:6px 12px">同步今天禪修班出勤資料</button>
     <span id="zen-sync-note" style="font-size:14px;color:var(--muted)"></span>
-    <button id="btn-refresh" type="button" class="buke-btn" style="font-size:17px;min-height:48px;padding:8px 18px">🔄 重新整理</button>
-    <span id="kiosk-refresh-note" style="font-size:15px;color:var(--muted)" aria-live="off"></span>
   </div>
+  <!-- 畫面沒辦法更新時才出現，平常不顯示（kiosk.js showRefreshStatus） -->
+  <div id="kiosk-refresh-note" role="alert" hidden style="background:var(--danger-bg);color:var(--danger-tx);font-size:18px;font-weight:600;text-align:center;padding:12px 16px"></div>
 
   <div class="buke-wrap">
 

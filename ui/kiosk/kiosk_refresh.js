@@ -4,7 +4,7 @@
 // create({ run, isBusy, onStatus, intervalMs, now, isHidden }) →
 //   run({ force }) 回傳 'ok'｜'fail'｜'busy'（抓完才發現有人在編輯）｜'stale'（抓的途中有人按了按鈕，結果作廢）
 //   soon(force)  按完按鈕後呼叫：0.6 秒後更新（讓「✅ 已記錄」看得到），連按多次只更新一次
-//   force＝true  不管有沒有人在編輯都更新（編輯剛存好、按「重新整理」、換日期）
+//   force＝true  不管有沒有人在編輯都更新（編輯剛存好、換日期）
 // 2026-12-28 新增（原本櫃台完全不會自動更新，學員手機登記的補課要按 F5 才看得到）。
 'use strict';
 (function () {

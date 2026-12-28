@@ -1,4 +1,4 @@
-// 職責：義工櫃台「同步這天報到」按鈕——把頁首日期那天的 zenclass 報到資料抓進補課系統
+// 職責：義工櫃台「同步今天（或 X 月 X 日）禪修班出勤資料」按鈕——把頁首日期那天的 zenclass 報到資料抓進補課系統
 //   一律同步該日星期符合的「進行中」班；義工不能指定單一班、不能選未來日期。
 // 不負責：同步核心邏輯（domain/zenclass_sync.js）；稽核（只在後台）。
 
@@ -25,9 +25,17 @@
     if (!btn || !note) return;
     let running = false;
 
+    // 按鈕抓的是頁首選的那天，文字跟著日期走，免得選了別天還寫「今天」
+    function dayLabel(d) {
+      if (!Z.isValidDateStr(d) || d === Z.taipeiToday()) return '今天';
+      const [, m, day] = d.split('-').map(Number);
+      return ` ${m} 月 ${day} 日`;
+    }
+
     function refreshState() {
       if (running) return;
       const d = getDate();
+      btn.textContent = `同步${dayLabel(d)}禪修班出勤資料`;
       const future = Z.isValidDateStr(d) && d > Z.taipeiToday();
       btn.disabled = !Z.isValidDateStr(d) || future;
       note.textContent = future ? '未來日期還沒有報到資料' : '';
@@ -59,11 +67,10 @@
           });
         }
       } catch (e) {
-        console.warn('[同步這天報到] 失敗', e);
+        console.warn('[同步出勤資料] 失敗', e);
         errMsg = e && e.kind ? Z.friendlyError(e) : '讀取班別清單失敗，請稍後再試';
       } finally {
         running = false;
-        btn.textContent = '同步這天報到';
         note.textContent = '';
         refreshState();
       }
@@ -89,7 +96,7 @@
       : `<ul style="margin:0;padding-left:0;list-style:none;line-height:1.9">${results.map(r => `<li>${lineFor(r)}</li>`).join('')}</ul>`;
     wrap.innerHTML = `
       <div style="background:var(--surface);border-radius:var(--r-md);padding:20px 24px;min-width:300px;max-width:90vw;font-size:16px">
-        <div style="font-weight:600;color:var(--header);margin-bottom:10px">${esc(dateStr)} 報到同步</div>
+        <div style="font-weight:600;color:var(--header);margin-bottom:10px">${esc(dateStr)} 禪修班出勤資料</div>
         ${body}
         <div style="text-align:right;margin-top:16px"><button class="buke-btn" id="zen-sync-close">知道了</button></div>
       </div>`;

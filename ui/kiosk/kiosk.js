@@ -305,16 +305,18 @@ function todayStr() {
     } finally { acting--; }
   };
 
+  // 平常不顯示更新時間（會被誤會成「出勤資料上次同步的時間」），更新不了時才出現紅色提醒
   const refreshNote = document.getElementById('kiosk-refresh-note');
-  const refreshBtn  = document.getElementById('btn-refresh');
   const hhmm = t => new Date(t).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  let lastError = '';
   function showRefreshStatus({ kind, lastOk }) {
-    const last = lastOk ? hhmm(lastOk) : '';
-    refreshNote.textContent = kind === 'fail'
-      ? `⚠ 更新失敗，請檢查網路${last ? `（畫面是 ${last} 的資料）` : ''}`
-      : kind === 'paused' && isEditing() ? `編輯中，先暫停更新${last ? `（上次 ${last}）` : ''}`
-      : last ? `上次更新 ${last}` : '';
-    refreshNote.style.color = kind === 'fail' ? 'var(--danger-tx)' : 'var(--muted)';
+    const failed = kind === 'fail';
+    refreshNote.hidden = !failed;
+    if (!failed) { refreshNote.textContent = ''; return; }
+    const offline = !navigator.onLine || /fetch|network/i.test(lastError);
+    refreshNote.textContent = `⚠ ${offline ? '網路斷線' : '系統暫時沒有回應'}，`
+      + (lastOk ? `畫面停在 ${hhmm(lastOk)} 的資料，` : '')
+      + (offline ? '連上後會自動更新' : '稍後會自動再試');
   }
   const refresher = window.KioskRefresh.create({ run: refreshAll, isBusy, onStatus: showRefreshStatus });
 
@@ -354,7 +356,9 @@ function todayStr() {
     draw('regs', ['kiosk-today-registrations'], [regs], '', drawRegistrations);
     draw('upT', ['kiosk-upcoming-transfers'], [upTransfers], upcomingTransfersDays, drawUpcomingTransfers);
     draw('upM', ['kiosk-upcoming-makeups'], [upMakeups], upcomingMakeupsDays, drawUpcomingMakeups);
-    return [day, log, alerts, regs, upTransfers, upMakeups].some(p => p.error) ? 'fail' : 'ok';
+    const bad = [day, log, alerts, regs, upTransfers, upMakeups].find(p => p.error);
+    lastError = bad ? String(bad.error.message || bad.error) : '';
+    return bad ? 'fail' : 'ok';
   }
 
   /** 換日期、剛登入：先顯示載入中，再整頁重抓 */
@@ -370,23 +374,13 @@ function todayStr() {
     if (!staff || today === knownToday || isBusy()) return;
     const wasOnToday = datePicker.value === knownToday;
     knownToday = today;
-    if (!wasOnToday) return;
-    datePicker.value = today;
-    window.KioskZenSync && window.KioskZenSync.refresh();
-    reloadWithLoading();
+    if (wasOnToday) datePicker.value = today;
+    window.KioskZenSync && window.KioskZenSync.refresh();   // 按鈕上的「今天」要跟著換
+    if (wasOnToday) reloadWithLoading();
   }
 
   setInterval(() => { rollToNewDay(); refresher.tick(); }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresher.onVisible(); });
-  refreshBtn.addEventListener('click', async () => {
-    if (isEditing() && !await window.EasyConfirm.ask({
-      title: '要放棄正在編輯的內容嗎？', html: '重新整理後，還沒儲存的修改會不見。',
-      okText: '是，重新整理', noText: '不要，繼續編輯',
-    })) return;
-    refreshBtn.disabled = true; refreshBtn.textContent = '更新中…';
-    lastTouch = 0; reqSeq++;
-    try { await refresher.nowPlease(true); } finally { refreshBtn.disabled = false; refreshBtn.textContent = '🔄 重新整理'; }
-  });
 
   // ── 未來預約補課／調班 ──────────────────────────────────────────
   function drawUpcomingTransfers(data) {
@@ -430,7 +424,7 @@ function todayStr() {
     staffNameEl.textContent     = staff.display_name || staff.role;
     datePicker.value            = todayStr();
     knownToday                  = datePicker.value;
-    window.KioskZenSync && window.KioskZenSync.refresh(); // 2026-12-15：同步這天報到按鈕跟著日期更新
+    window.KioskZenSync && window.KioskZenSync.refresh(); // 同步出勤資料按鈕的文字跟著日期更新
     ['kiosk-upcoming-transfers', 'kiosk-upcoming-makeups'].forEach(id => { document.getElementById(id).innerHTML = LOADING; });
     refresher.start();
     reloadWithLoading();
@@ -442,7 +436,7 @@ function todayStr() {
     dashSection.style.display   = 'none';
   }
 
-  // 2026-12-15：「同步這天報到」按鈕（只綁一次，避免登出再登入重複綁定）
+  // 2026-12-15：「同步…禪修班出勤資料」按鈕（只綁一次，避免登出再登入重複綁定）
   if (window.KioskZenSync) {
     window.KioskZenSync.init({ sb, getDate: () => datePicker.value, onDone: () => { lastDrawn = {}; refresher.soon(); } });
   }
