@@ -110,7 +110,8 @@ function renderAttendanceAlerts(alerts, callbacks) {
       try {
         await onDepart(overdue[i].makeup_id);
         msg.textContent = '✅ 已確認，尚未補完'; msg.style.color = 'var(--ok-tx)';
-        setTimeout(() => { el.querySelector(`[data-overdue-row="${i}"]`)?.remove(); }, 800);
+        const row = btn.closest('[data-overdue-row]');   // 記住這一列本身；整頁更新後第 i 列可能已是別人
+        setTimeout(() => row?.remove(), 800);
       } catch (e) {
         msg.textContent = `❌ ${e.message}`; msg.style.color = 'var(--danger-tx)';
         el.querySelectorAll(`[data-overdue-row="${i}"] button`).forEach(b => b.removeAttribute('disabled'));
@@ -127,7 +128,8 @@ function renderAttendanceAlerts(alerts, callbacks) {
       try {
         await onComplete(overdue[i].makeup_id);
         msg.textContent = '✅ 補課完成'; msg.style.color = 'var(--ok-tx)';
-        setTimeout(() => { el.querySelector(`[data-overdue-row="${i}"]`)?.remove(); }, 800);
+        const row = btn.closest('[data-overdue-row]');   // 記住這一列本身；整頁更新後第 i 列可能已是別人
+        setTimeout(() => row?.remove(), 800);
       } catch (e) {
         msg.textContent = `❌ ${e.message}`; msg.style.color = 'var(--danger-tx)';
         el.querySelectorAll(`[data-overdue-row="${i}"] button`).forEach(b => b.removeAttribute('disabled'));
@@ -171,7 +173,8 @@ function renderAttendanceAlerts(alerts, callbacks) {
       try {
         await onTransferMarkAbsent(transferNoShow[i].transfer_id);
         msg.textContent = '✅ 已標未到'; msg.style.color = 'var(--ok-tx)';
-        setTimeout(() => { el.querySelector(`[data-transfer-noshow-row="${i}"]`)?.remove(); }, 800);
+        const row = btn.closest('[data-transfer-noshow-row]');
+        setTimeout(() => row?.remove(), 800);
       } catch (e) {
         msg.textContent = `❌ ${e.message}`; msg.style.color = 'var(--danger-tx)';
         el.querySelectorAll(`[data-transfer-noshow-row="${i}"] button`).forEach(b => b.removeAttribute('disabled'));

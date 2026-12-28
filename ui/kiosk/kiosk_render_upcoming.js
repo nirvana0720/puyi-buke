@@ -19,15 +19,19 @@ function _kupGroupHeader(dateStr, timeStr) {
 // 日期分組標題列：預設全部收合，沿用頁面既有 .kiosk-collapse-toggle／.kiosk-collapse-arrow
 // 樣式與收合邏輯（箭頭 ▼、collapsed 時旋轉 -90 度），右側加「N 筆」。點擊只切換該組（body 為
 // header 的 nextElementSibling，不用另外做 id 對照表）。
-function _kupGroupHtml(headerLabel, rowsHtml, count) {
+// 重畫前記住哪幾天是展開的，重畫後照樣展開（每分鐘自動更新時才不會自己收起來）
+function _kupOpenDates(containerEl) {
+  return new Set(Array.from(containerEl.querySelectorAll('[data-kup-header]:not(.collapsed)')).map(h => h.dataset.kupHeader));
+}
+function _kupGroupHtml(headerLabel, rowsHtml, count, date, open) {
   return `
     <div class="kiosk-listcard">
-      <div class="kiosk-listcard-title kiosk-collapse-toggle collapsed" data-kup-header>
+      <div class="kiosk-listcard-title kiosk-collapse-toggle${open ? '' : ' collapsed'}" data-kup-header="${date}">
         <span class="kiosk-collapse-arrow">▼</span>
         <span>${headerLabel}</span>
         <span style="margin-left:auto;font-weight:400;font-size:13px">${count} 筆</span>
       </div>
-      <div data-kup-body style="display:none">${rowsHtml}</div>
+      <div data-kup-body${open ? '' : ' style="display:none"'}>${rowsHtml}</div>
     </div>
   `;
 }
@@ -47,6 +51,7 @@ function _kupBindCollapse(containerEl) {
 // transfers: [{transfer_id, member_name, from_class_name, to_class_name, to_date, note}]
 function renderUpcomingTransfers(containerEl, transfers, days) {
   if (!containerEl) return;
+  const openDates = _kupOpenDates(containerEl);
   if (!transfers || !transfers.length) {
     containerEl.innerHTML = `<p class="kiosk-listempty">未來 ${days} 天內尚無調班登記。</p>`;
     return;
@@ -65,7 +70,7 @@ function renderUpcomingTransfers(containerEl, transfers, days) {
         ${t.note ? `<div style="font-size:13px;color:var(--muted);margin-top:2px">備註：${t.note}</div>` : ''}
       </div>
     `).join('');
-    return _kupGroupHtml(_kupGroupHeader(date), rowsHtml, rows.length);
+    return _kupGroupHtml(_kupGroupHeader(date), rowsHtml, rows.length, date, openDates.has(date));
   }).join('');
 
   _kupBindCollapse(containerEl);
@@ -84,6 +89,7 @@ function renderUpcomingTransfers(containerEl, transfers, days) {
 function renderUpcomingMakeups(containerEl, makeups, trainingMakeups, days, onEdit, trainingCallbacks) {
   const tcb = trainingCallbacks || {};
   if (!containerEl) return;
+  const openDates = _kupOpenDates(containerEl);
   const all = [...(makeups || []), ...(trainingMakeups || [])];
   if (!all.length) {
     containerEl.innerHTML = `<p class="kiosk-listempty">未來 ${days} 天內尚無補課登記。</p>`;
@@ -127,7 +133,7 @@ function renderUpcomingMakeups(containerEl, makeups, trainingMakeups, days, onEd
         </div>
       `;
     }).join('');
-    return _kupGroupHtml(_kupGroupHeader(date), rowsHtml, rows.length);
+    return _kupGroupHtml(_kupGroupHeader(date), rowsHtml, rows.length, date, openDates.has(date));
   }).join('');
 
   _kupBindCollapse(containerEl);
