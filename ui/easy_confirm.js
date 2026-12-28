@@ -39,10 +39,14 @@
         resolve(result);
       }
       function onKey(e) {
+        if (e.key === 'Escape' && wrap.querySelector('.easy-date-pop:not([hidden])')) return;   // 先關日曆，視窗留著
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!no.disabled) done(false); }
-        if (e.key === 'Tab') {   // 焦點只在兩個按鈕之間
+        if (e.key === 'Tab') {   // 焦點只在這個視窗裡的按鈕之間
           e.preventDefault();
-          (document.activeElement === no ? ok : no).focus();
+          const all = Array.from(wrap.querySelectorAll('button')).filter(b => !b.disabled && b.offsetParent !== null);
+          const i = all.indexOf(document.activeElement);
+          const next = all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length] || no;
+          next.focus();
         }
       }
       no.addEventListener('click', () => done(false));

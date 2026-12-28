@@ -255,7 +255,7 @@ function todayStr() {
   const dashSection   = document.getElementById('dashboard-section');
   const staffNameEl   = document.getElementById('staff-name');
   const loginErrEl    = document.getElementById('login-err');
-  const datePicker    = document.getElementById('date-picker');
+  let viewDate        = todayStr();   // 上面三張卡片看的是哪一天（平常就是今天）
   const sectionLabels = document.getElementById('kiosk-section-labels');
 
   let staff = null;
@@ -323,7 +323,7 @@ function todayStr() {
   /** 抓全部區塊的資料並重畫。回傳值意義見 kiosk_refresh.js */
   async function refreshAll({ force }) {
     const seq = ++reqSeq;
-    const date = datePicker.value;
+    const date = viewDate;
     const id = staff.staff_id;
     const get = p => p.then(data => ({ data }), error => ({ error }));
     const sameDays = upcomingTransfersDays === upcomingMakeupsDays;
@@ -368,15 +368,52 @@ function todayStr() {
     return refresher.nowPlease(true);
   }
 
+  // ── 看哪一天 ──────────────────────────────────────────────────
+  // 平常固定今天；頁面最下面「查看其他日期」才會換，換了上方會有黃色提醒與「回到今天」
+  const { dayText } = window.KioskPickDay;
+  const dayWord = () => viewDate === todayStr() ? '今日' : dayText(viewDate);
+  function drawDayTitles() {
+    const other = viewDate !== todayStr();
+    document.getElementById('kiosk-today').textContent = `今天 ${dayText(todayStr(), true)}`;
+    document.getElementById('kiosk-title-transfers').textContent = `${dayWord()}${other ? '的' : ''}日↔夜間調班補課`;
+    document.getElementById('kiosk-title-makeups').textContent = `${dayWord()}補課`;
+    document.getElementById('kiosk-title-training').textContent = `${dayWord()}培訓補課`;
+    document.getElementById('kiosk-other-day').hidden = !other;
+    document.getElementById('kiosk-other-day-text').textContent = other ? `您正在看 ${dayText(viewDate, true)} 的名單` : '';
+  }
+  function showDay(date) {
+    viewDate = date;
+    drawDayTitles();
+    return reloadWithLoading();
+  }
+  /** 換日期會重畫清單，編輯到一半要先問 */
+  const okToLeaveEdit = async () => !isEditing() || window.EasyConfirm.ask({
+    title: '要放棄正在編輯的內容嗎？', html: '換日期後，還沒儲存的修改會不見。',
+    okText: '是，換日期', noText: '不要，繼續編輯',
+  });
+  document.getElementById('btn-other-day').addEventListener('click', async () => {
+    if (!await okToLeaveEdit()) return;
+    const day = await window.KioskPickDay.ask({
+      title: '要看哪一天的名單？', hint: '可以查過去的補課，也可以補按漏掉的到場紀錄。',
+      value: '', okText: d => `看 ${d} 的名單`, noText: '不看，回上一頁',
+    });
+    if (!day || !staff) return;
+    showDay(day);
+    document.getElementById('kiosk-title-transfers').closest('.kiosk-section').scrollIntoView({ block: 'center' });
+  });
+  document.getElementById('btn-back-today').addEventListener('click', async () => {
+    if (!await okToLeaveEdit()) return;
+    showDay(todayStr());
+    window.scrollTo(0, 0);
+  });
+
   /** 櫃台電腦整晚沒關：隔天自動換成當天（義工正在看別的日期就不動） */
   function rollToNewDay() {
     const today = todayStr();
     if (!staff || today === knownToday || isBusy()) return;
-    const wasOnToday = datePicker.value === knownToday;
+    const wasOnToday = viewDate === knownToday;
     knownToday = today;
-    if (wasOnToday) datePicker.value = today;
-    window.KioskZenSync && window.KioskZenSync.refresh();   // 按鈕上的「今天」要跟著換
-    if (wasOnToday) reloadWithLoading();
+    if (wasOnToday) showDay(today); else drawDayTitles();
   }
 
   setInterval(() => { rollToNewDay(); refresher.tick(); }, 1000);
@@ -384,7 +421,8 @@ function todayStr() {
 
   // ── 未來預約補課／調班 ──────────────────────────────────────────
   function drawUpcomingTransfers(data) {
-    window.KioskUpcomingRender.renderUpcomingTransfers(document.getElementById('kiosk-upcoming-transfers'), data.transfers, upcomingTransfersDays);
+    window.KioskUpcomingRender.renderUpcomingTransfers(document.getElementById('kiosk-upcoming-transfers'), data.transfers, upcomingTransfersDays,
+      act(transferId => kioskCancelTransfer(sb, staff.staff_id, transferId)));
   }
 
   function drawUpcomingMakeups(data) {
@@ -398,7 +436,8 @@ function todayStr() {
         onEdit: act((trainingMakeupId, plannedDate, plannedSlot, earphone, note) =>
           kioskEditTrainingMakeup(sb, staff.staff_id, trainingMakeupId, plannedDate, plannedSlot, earphone, note), true),
         onCancel: act(trainingMakeupId => kioskCancelTrainingMakeup(sb, staff.staff_id, trainingMakeupId)),
-      }
+      },
+      act(makeupId => kioskCancelMakeup(sb, staff.staff_id, makeupId))
     );
   }
 
@@ -422,12 +461,10 @@ function todayStr() {
     loginSection.style.display  = 'none';
     dashSection.style.display   = 'block';
     staffNameEl.textContent     = staff.display_name || staff.role;
-    datePicker.value            = todayStr();
-    knownToday                  = datePicker.value;
-    window.KioskZenSync && window.KioskZenSync.refresh(); // 同步出勤資料按鈕的文字跟著日期更新
+    knownToday                  = todayStr();
     ['kiosk-upcoming-transfers', 'kiosk-upcoming-makeups'].forEach(id => { document.getElementById(id).innerHTML = LOADING; });
     refresher.start();
-    reloadWithLoading();
+    showDay(knownToday);
   }
 
   function showLogin() {
@@ -438,7 +475,7 @@ function todayStr() {
 
   // 2026-12-15：「同步…禪修班出勤資料」按鈕（只綁一次，避免登出再登入重複綁定）
   if (window.KioskZenSync) {
-    window.KioskZenSync.init({ sb, getDate: () => datePicker.value, onDone: () => { lastDrawn = {}; refresher.soon(); } });
+    window.KioskZenSync.init({ sb, onDone: () => { lastDrawn = {}; refresher.soon(); } });
   }
 
 
@@ -474,7 +511,6 @@ function todayStr() {
   });
 
   // ── 日期切換 ─────────────────────────────────────────────────
-  datePicker.addEventListener('change', reloadWithLoading);
 
   // ── 今日到場記錄：每列「撤銷這筆」 ──────────────────────────────
   // 若原本已完成會改回待補課，卡片要重新出現在今日補課清單（由 act 的整頁更新處理）
@@ -507,6 +543,7 @@ function todayStr() {
   // ── 今日調班／今日補課／今日培訓補課／今日到場記錄 ───────────────
   function drawDay(date, day, todayLogRecords) {
     const today = todayStr();
+    drawDayTitles();
     const allMakeups = (day.makeups || []).map(m => ({
       ...m,
       is_overdue: m.deadline_date != null && today > m.deadline_date,
@@ -524,7 +561,7 @@ function todayStr() {
       onEditNote: act((transferId, note) => kioskEditTransferNote(sb, staff.staff_id, transferId, note), true),
       onReset:    act(transferId => kioskTransferResetToRegistered(sb, staff.staff_id, transferId)),
       onCancel:   act(transferId => kioskCancelTransfer(sb, staff.staff_id, transferId)),
-    });
+    }, dayWord());
     renderMakeups(makeups, {
       onAttend: act(async (makeupId, machineNumber) => {
         const result = await kioskMakeupAttend(sb, staff.staff_id, makeupId, machineNumber);
@@ -537,15 +574,15 @@ function todayStr() {
       lookupMember: memberCode => kioskLookupMember(sb, staff.staff_id, memberCode),
       onCancelAttend: act(makeupId => kioskMakeupCancelAttend(sb, staff.staff_id, makeupId)),
       onCancelReg:    act(makeupId => kioskCancelMakeup(sb, staff.staff_id, makeupId)),
-    }, machineStatus, machineCount);
+    }, machineStatus, machineCount, dayWord());
     if (hiddenClosedCount > 0 || showClosedMakeups) {
       const mkEl = document.getElementById('kiosk-makeups');
       if (mkEl) {
         const note = document.createElement('p');
         note.style.cssText = 'font-size:13px;color:var(--muted);margin:8px 0 0';
         note.innerHTML = showClosedMakeups
-          ? '目前連「今天來過、已按尚未補完」的人也一起顯示。 <button type="button" class="buke-btn buke-btn-ghost" id="mk-toggle-closed" style="font-size:12px;padding:3px 10px;min-height:28px">收起已處理的人</button>'
-          : `另有 ${hiddenClosedCount} 位今天來過、已按「尚未補完」的人已隱藏（紀錄在下方今日到場記錄）。 <button type="button" class="buke-btn buke-btn-ghost" id="mk-toggle-closed" style="font-size:12px;padding:3px 10px;min-height:28px">顯示</button>`;
+          ? '目前連「來過、已按尚未補完」的人也一起顯示。 <button type="button" class="buke-btn buke-btn-ghost" id="mk-toggle-closed" style="font-size:12px;padding:3px 10px;min-height:28px">收起已處理的人</button>'
+          : `另有 ${hiddenClosedCount} 位來過、已按「尚未補完」的人已隱藏${date === today ? '（紀錄在下方今日到場記錄）' : ''}。 <button type="button" class="buke-btn buke-btn-ghost" id="mk-toggle-closed" style="font-size:12px;padding:3px 10px;min-height:28px">顯示</button>`;
         mkEl.appendChild(note);
         note.querySelector('#mk-toggle-closed').addEventListener('click', () => {
           showClosedMakeups = !showClosedMakeups;
@@ -567,7 +604,7 @@ function todayStr() {
       onEdit: act((trainingMakeupId, plannedDate, plannedSlot, earphone, note) =>
         kioskEditTrainingMakeup(sb, staff.staff_id, trainingMakeupId, plannedDate, plannedSlot, earphone, note), true),
       onCancelReg: act(trainingMakeupId => kioskCancelTrainingMakeup(sb, staff.staff_id, trainingMakeupId)),
-    }, machineStatus, machineCount);
+    }, machineStatus, machineCount, dayWord());
     KioskRender.renderTodayLog(todayLogRecords, todayLogCallbacks);
   }
 

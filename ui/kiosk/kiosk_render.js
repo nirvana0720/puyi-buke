@@ -5,12 +5,13 @@
 
 // ── 今日調班清單 ──────────────────────────────────────────────────
 // callbacks = {onAttend, onEditNote, onReset, onCancel}
-function renderTransfers(transfers, callbacks) {
+// dayText：清單是哪一天的（'今日' 或 '12 月 11 日'），下面兩支清單相同
+function renderTransfers(transfers, callbacks, dayText = '今日') {
   const { onAttend, onEditNote, onReset, onCancel } = callbacks || {};
   const el = document.getElementById('kiosk-transfers');
   if (!el) return;
   if (!transfers.length) {
-    el.innerHTML = '<p class="buke-empty">今日無日↔夜間調班補課名單。</p>'; return;
+    el.innerHTML = '<p class="buke-empty">' + dayText + '沒有「日↔夜間調班補課」名單。</p>'; return;
   }
   el.innerHTML = transfers.map((t, i) => {
     const canAttend = t.status === '已登記';
@@ -187,12 +188,12 @@ function kioskInlineConfirm(container, msg, onOk, opts) {
 // callbacks = {onAttend, onDepart, onComplete, onEdit, lookupMember, onCancelAttend, onCancelReg}
 // machineStatus = [{machine_number, member_name}]（今天目前使用中的機台，供下拉選單提示）
 // machineCount = 機台總數（來自 settings.video_machine_count，見 kiosk.js）
-function renderMakeups(makeups, callbacks, machineStatus, machineCount) {
+function renderMakeups(makeups, callbacks, machineStatus, machineCount, dayText = '今日') {
   const { onAttend, onDepart, onComplete, onEdit, lookupMember, onCancelAttend, onCancelReg } = callbacks || {};
   const el = document.getElementById('kiosk-makeups');
   if (!el) return;
   if (!makeups.length) {
-    el.innerHTML = '<p class="buke-empty">今日無補課名單。</p>'; return;
+    el.innerHTML = '<p class="buke-empty">' + dayText + '沒有補課名單。</p>'; return;
   }
   el.innerHTML = makeups.map((m, i) => {
     const overdue = !!m.is_overdue;
@@ -818,13 +819,13 @@ function renderTransferRegisterForm(containerId, member, classes, onSubmit) {
 // 機台號碼跟影片補課共用同一個號碼池，所以 machineStatus/machineCount 直接沿用
 // kiosk.js 算好的同一份資料（見 loadDay 裡 computeMachineStatus 已經把兩邊到場紀錄併在一起）。
 // callbacks = {onAttend, onCancelAttend, onDepart, onComplete}
-function renderTrainingMakeupsToday(trainingMakeups, callbacks, machineStatus, machineCount) {
+function renderTrainingMakeupsToday(trainingMakeups, callbacks, machineStatus, machineCount, dayText = '今日') {
   // 2026-12-21：加 onEdit（改預約日期／時間／耳機／備註）、onCancelReg（取消登記，只限從沒到場過）
   const { onAttend, onCancelAttend, onDepart, onComplete, onEdit, onCancelReg } = callbacks || {};
   const el = document.getElementById('kiosk-training-makeups');
   if (!el) return;
   if (!trainingMakeups.length) {
-    el.innerHTML = '<p class="buke-empty">今日無培訓補課名單。</p>'; return;
+    el.innerHTML = '<p class="buke-empty">' + dayText + '沒有培訓補課名單。</p>'; return;
   }
   el.innerHTML = trainingMakeups.map((m, i) => {
     const attendCount = m.attend_count || 0;

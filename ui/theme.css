@@ -337,11 +337,11 @@ details.group-details > summary.buke-section .buke-badge { margin-left: 8px; }
 .easy-confirm-detail { font-size: 19px; line-height: 1.6; margin-top: 12px; }
 .easy-confirm-msg { min-height: 26px; margin: 8px 0; font-size: 17px; color: var(--muted); }
 .easy-confirm-msg.err { color: var(--danger-tx); }
-.easy-confirm-box button {
+.easy-confirm-box > button {
   display: block; width: 100%; min-height: 62px; margin-top: 10px; padding: 8px; font: inherit; font-size: 21px; font-weight: 500;
   border-radius: var(--r-md); cursor: pointer; border: 2px solid var(--header);
 }
 .easy-confirm-ok { background: var(--danger-tx); border-color: var(--danger-tx) !important; color: #fff; }
 .easy-confirm-no { background: var(--surface); color: var(--header); }
-.easy-confirm-box button:disabled { opacity: .5; cursor: default; }
+.easy-confirm-box > button:disabled { opacity: .5; cursor: default; }
 .easy-confirm-box button:focus-visible, .easy-date button:focus-visible { outline: 3px solid var(--warn-bar); outline-offset: 2px; }

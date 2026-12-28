@@ -1,4 +1,4 @@
-// 職責：義工櫃台「同步今天（或 X 月 X 日）禪修班出勤資料」按鈕——把頁首日期那天的 zenclass 報到資料抓進補課系統
+// 職責：義工櫃台「同步禪修班出勤資料」按鈕——先問要同步哪一天（預設今天），再把那天的 zenclass 報到資料抓進補課系統
 //   一律同步該日星期符合的「進行中」班；義工不能指定單一班、不能選未來日期。
 // 不負責：同步核心邏輯（domain/zenclass_sync.js）；稽核（只在後台）。
 
@@ -13,41 +13,22 @@
 
   /**
    * @param opts.sb       Supabase client（櫃台是 anon 身分）
-   * @param opts.getDate  () => 頁首選的日期 'YYYY-MM-DD'
    * @param opts.onDone   同步結束後重新整理櫃台畫面
    */
-  let _refresh = () => {};
-
-  function init({ sb, getDate, onDone }) {
+  function init({ sb, onDone }) {
     const btn = document.getElementById('btn-zen-sync');
     const note = document.getElementById('zen-sync-note');
-    const dateEl = document.getElementById('date-picker');
     if (!btn || !note) return;
     let running = false;
 
-    // 按鈕抓的是頁首選的那天，文字跟著日期走，免得選了別天還寫「今天」
-    function dayLabel(d) {
-      if (!Z.isValidDateStr(d) || d === Z.taipeiToday()) return '今天';
-      const [, m, day] = d.split('-').map(Number);
-      return ` ${m} 月 ${day} 日`;
-    }
-
-    function refreshState() {
-      if (running) return;
-      const d = getDate();
-      btn.textContent = `同步${dayLabel(d)}禪修班出勤資料`;
-      const future = Z.isValidDateStr(d) && d > Z.taipeiToday();
-      btn.disabled = !Z.isValidDateStr(d) || future;
-      note.textContent = future ? '未來日期還沒有報到資料' : '';
-    }
-    if (dateEl) dateEl.addEventListener('change', refreshState);
-    _refresh = refreshState;
-    refreshState();
-
     btn.addEventListener('click', async () => {
       if (running) return;
-      const dateStr = getDate();
-      if (!Z.isValidDateStr(dateStr) || dateStr > Z.taipeiToday()) { refreshState(); return; }
+      const today = Z.taipeiToday();
+      const dateStr = await window.KioskPickDay.ask({
+        title: '要同步哪一天的禪修班出勤資料？', hint: '預設是今天，要補抓別天請按「選日期」。',
+        value: today, max: today, okText: day => `是，同步 ${day}`, noText: '不同步，回上一頁',
+      });
+      if (running || !Z.isValidDateStr(dateStr) || dateStr > today) return;
       running = true;
       btn.disabled = true;
       btn.textContent = '同步中…';
@@ -72,7 +53,8 @@
       } finally {
         running = false;
         note.textContent = '';
-        refreshState();
+        btn.disabled = false;
+        btn.textContent = '同步禪修班出勤資料';
       }
       showDialog(dateStr, results, errMsg);
       if (results && typeof onDone === 'function') onDone();
@@ -105,8 +87,5 @@
     wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
   }
 
-  /** 程式改了日期欄（例如登入後設為今天，不會觸發 change）時，呼叫這個更新按鈕狀態 */
-  function refresh() { _refresh(); }
-
-  window.KioskZenSync = { init, refresh };
+  window.KioskZenSync = { init };
 })();
