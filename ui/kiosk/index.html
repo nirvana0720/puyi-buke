@@ -189,9 +189,9 @@
   <div style="background:var(--surface);border-bottom:1px solid var(--line);
               padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <span style="font-size:15px;color:var(--muted)">義工：<strong id="staff-name"></strong></span>
-    <label style="font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-left:auto">
-      日期：<input type="date" id="date-picker" class="buke-input" style="width:160px">
-    </label>
+    <span style="font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-left:auto">
+      日期：<input type="date" id="date-picker" class="buke-input" data-date-float>
+    </span>
     <button id="btn-zen-sync" class="buke-btn buke-btn-ghost" style="font-size:14px;padding:6px 12px">同步這天報到</button>
     <span id="zen-sync-note" style="font-size:14px;color:var(--muted)"></span>
   </div>
@@ -316,6 +316,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../../config/config.js" onerror="document.getElementById('login-err').textContent='設定檔載入失敗'"></script>
 <script src="../role_labels.js"></script>
+<script src="../easy_date.js"></script>
+<script src="../easy_confirm.js"></script>
 <script src="kiosk_render.js"></script>
 <script src="kiosk_render_training.js"></script>
 <script src="kiosk_render_upcoming.js"></script>

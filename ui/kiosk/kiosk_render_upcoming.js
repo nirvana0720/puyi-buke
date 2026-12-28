@@ -162,9 +162,9 @@ function renderUpcomingMakeups(containerEl, makeups, trainingMakeups, days, onEd
       const m = rowRefs.get(rowId);
       const row = document.getElementById(`${rowId}-row`);
       if (!m || !row || !window.KioskRender) return;
-      window.KioskRender.kioskInlineConfirm(row, `確定要取消 ${m.member_name} 這筆培訓補課登記嗎？`, async () => {
+      window.KioskRender.kioskInlineConfirm(row, '要取消這筆培訓補課嗎？', async () => {
         await tcb.onCancel(m.training_makeup_id);
-      });
+      }, { html: `${window.EasyConfirm.esc(m.member_name)}<br>預約 ${window.EasyConfirm.esc(m.planned_date)} ${window.EasyConfirm.esc(m.planned_slot)}` });
     });
   });
 }
