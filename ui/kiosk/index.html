@@ -210,6 +210,7 @@
       <button class="kiosk-regtab" data-tab-panel="panel-tr-register">現場登記日↔夜間調班補課</button>
     </div>
 
+    <div class="ctis-note">本精舍以 CTIS 為準：補課和調班請直接登記在 CTIS，隔天會顯示在補課系統。</div>
     <div id="panel-mk-register" class="kiosk-regpanel" style="display:none">
       <div style="font-size:15px;margin-bottom:8px">輸入學員 9 碼編號，或直接輸入姓名查詢</div>
       <form id="mk-lookup-form" style="display:flex;gap:8px;align-items:center">
@@ -326,6 +327,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../../config/config.js" onerror="document.getElementById('login-err').textContent='設定檔載入失敗'"></script>
 <script src="../role_labels.js"></script>
+<script src="../ctis_mode.js"></script>
 <script src="../easy_date.js"></script>
 <script src="../easy_confirm.js"></script>
 <script src="kiosk_pick_day.js"></script>

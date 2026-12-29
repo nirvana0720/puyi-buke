@@ -352,7 +352,7 @@ function todayStr() {
       lastDrawn[name] = key;
     };
     draw('day', ['kiosk-transfers', 'kiosk-makeups', 'kiosk-training-makeups'], [day, log], [date, todayStr(), showClosedMakeups], (d, l) => drawDay(date, d, l));
-    draw('alerts', ['kiosk-attendance-alerts'], [alerts], '', drawAlerts);
+    draw('alerts', ['kiosk-attendance-alerts'], [alerts, log], todayStr(), drawAlerts);
     draw('regs', ['kiosk-today-registrations'], [regs], '', drawRegistrations);
     draw('upT', ['kiosk-upcoming-transfers'], [upTransfers], upcomingTransfersDays, drawUpcomingTransfers);
     draw('upM', ['kiosk-upcoming-makeups'], [upMakeups], upcomingMakeupsDays, drawUpcomingMakeups);
@@ -519,8 +519,10 @@ function todayStr() {
   };
 
   // ── 到場提醒（B） ─────────────────────────────────────────────
-  function drawAlerts(alerts) {
-    window.KioskAlerts.renderAttendanceAlerts(alerts, {
+  function drawAlerts(alerts, todayLogRecords) {
+    // 連補兩堂：今天已經到場補過課的人，今天的其他堂先不列入「完全沒有到場」
+    const noShow = window.KioskAlerts.withoutCameToday(alerts.no_show, todayLogRecords, todayStr());
+    window.KioskAlerts.renderAttendanceAlerts({ ...alerts, no_show: noShow }, {
       onDepart:   act(makeupId => kioskMakeupDepart(sb, staff.staff_id, makeupId)),
       onComplete: act(makeupId => kioskMakeupComplete(sb, staff.staff_id, makeupId)),
       onEdit: act((makeupId, sessionRef, earphone, plannedDate, plannedSlot, note) =>

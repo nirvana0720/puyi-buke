@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS settings (
   video_machine_count    INTEGER     NOT NULL DEFAULT 5,
   role_label_class_leader TEXT       NOT NULL DEFAULT '班長' CHECK (char_length(btrim(role_label_class_leader)) BETWEEN 1 AND 10),  -- 2026-12-22 各精舍對班長的稱呼（只影響畫面）
   role_label_group_leader TEXT       NOT NULL DEFAULT '學長' CHECK (char_length(btrim(role_label_group_leader)) BETWEEN 1 AND 10),  -- 2026-12-22 各精舍對學長的稱呼（只影響畫面）
+  ctis_mirror            BOOLEAN     NOT NULL DEFAULT false,  -- 2026-12-29 以 CTIS 為準（不用櫃台登記、每天重抓的精舍才開）
   extra_json             JSONB,
   created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -2699,6 +2700,7 @@ DECLARE
   v_inserted    boolean := false;  -- 這位學員是不是這次才新增（中途加入）
   r             jsonb;
   PROTECTED     text[] := ARRAY['V','L','ML','M','D','N'];
+  v_mirror      boolean := _ctis_mirror_on();  -- 2026-12-29「以 CTIS 為準」：開啟時不套用保護規則
 BEGIN
   INSERT INTO classes (unit_id, class_id, class_name, level, day_night,
                        day_of_week, start_time, end_time, period_num)
@@ -2737,6 +2739,17 @@ BEGIN
       'synced', 0, 'skipped', true,
       'reason', '這天沒有任何學員資料、也沒有明確取消標記，且原本沒有堂次記錄，跳過新增，避免誤建空堂'
     );
+  END IF;
+
+  -- 安全閥（以 CTIS 為準時）：官方整班都沒有任何標記，而這是過去的日子、或我方這堂已有非缺席資料，
+  -- 多半是官方暫時異常，整堂跳過不寫，避免把整班洗成缺課。
+  IF v_mirror
+     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p_records, '[]'::jsonb)) x
+                      WHERE NULLIF(x->>'mark', '') IS NOT NULL)
+     AND (p_date < (now() AT TIME ZONE 'Asia/Taipei')::date
+          OR EXISTS (SELECT 1 FROM attendance a WHERE a.session_ref = v_session_ref AND a.mark IS DISTINCT FROM 'O')) THEN
+    RETURN jsonb_build_object('ok', true, 'class_ref', v_class_ref, 'session_ref', v_session_ref,
+      'synced', 0, 'skipped', true, 'reason', '官方整班都沒有標記，跳過不寫');
   END IF;
 
   INSERT INTO sessions (class_ref, date, is_held, week_num)
@@ -2797,10 +2810,10 @@ BEGIN
     FROM attendance
     WHERE member_ref = v_member_ref AND session_ref = v_session_ref;
 
-    IF v_cur_source = 'manual' AND v_cur_mark = ANY(PROTECTED) THEN
+    IF NOT v_mirror AND v_cur_source = 'manual' AND v_cur_mark = ANY(PROTECTED) THEN
       CONTINUE;
     END IF;
-    IF v_cur_mark = ANY(PROTECTED) AND (r->>'mark') IS NULL THEN
+    IF NOT v_mirror AND v_cur_mark = ANY(PROTECTED) AND (r->>'mark') IS NULL THEN
       CONTINUE;
     END IF;
 
@@ -4913,4 +4926,116 @@ REVOKE ALL ON FUNCTION get_db_version()     FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION set_db_version(int)  FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_db_version() TO authenticated;
 
-SELECT set_db_version(11) AS 目前資料庫版本號;
+-- ============================================================
+-- 「以 CTIS 為準」開關與重抓清單（主檔 db/rpc_ctis_mode.sql）
+-- ============================================================
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS ctis_mirror BOOLEAN NOT NULL DEFAULT false;
+
+-- 內部用：開關是否打開
+CREATE OR REPLACE FUNCTION _ctis_mirror_on()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT COALESCE((SELECT ctis_mirror FROM settings WHERE class_ref IS NULL LIMIT 1), false);
+$$;
+REVOKE EXECUTE ON FUNCTION _ctis_mirror_on() FROM PUBLIC, anon, authenticated;
+
+-- 各頁讀開關，決定要不要隱藏登記按鈕（ui/ctis_mode.js）
+CREATE OR REPLACE FUNCTION get_ctis_mode()
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object('mirror', _ctis_mirror_on());
+$$;
+REVOKE EXECUTE ON FUNCTION get_ctis_mode() FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION get_ctis_mode() TO anon, authenticated;
+
+-- 要重抓哪些日期（不含今天，今天由原本的同步負責）：
+--   開啟：最近 60 天每一堂都重抓（CTIS 事後補登補課、調班，改的是原本那一堂）。
+--   關閉：最近 14 天裡「漏掉的日子」＝還沒有資料，或只有同步寫的 O（例如同步到一半電腦就關了）；
+--         只要那堂已有任何出席、補課或人工標記，就不列入、不去動它。
+-- 沒有堂次、但星期符合的日子也列入（電腦整天沒開、堂次還沒建）；官方若沒有任何標記，抓的那一端會略過。
+CREATE OR REPLACE FUNCTION get_sync_plan()
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  WITH cfg AS (
+    SELECT _ctis_mirror_on() AS mirror,
+           CASE WHEN _ctis_mirror_on() THEN 60 ELSE 14 END AS days,
+           (now() AT TIME ZONE 'Asia/Taipei')::date AS today
+  ),
+  cls AS (
+    SELECT c.*, (SELECT min(s.date) FROM sessions s WHERE s.class_ref = c.id) AS first_date
+      FROM classes c
+     WHERE c.status = '進行中' AND c.class_id NOT LIKE 'MANUAL-%'
+  ),
+  cand AS (
+    SELECT s.class_ref, s.date, s.id AS session_ref
+      FROM sessions s JOIN cls ON cls.id = s.class_ref CROSS JOIN cfg
+     WHERE s.date BETWEEN cfg.today - cfg.days AND cfg.today - 1
+    UNION ALL
+    SELECT cls.id, d::date, NULL
+      FROM cls CROSS JOIN cfg
+     CROSS JOIN LATERAL generate_series(greatest(cfg.today - cfg.days, cls.first_date), cfg.today - 1, interval '1 day') d
+     WHERE cls.first_date IS NOT NULL
+       AND cls.day_of_week = (ARRAY['日','一','二','三','四','五','六'])[extract(dow FROM d)::int + 1]
+       AND NOT EXISTS (SELECT 1 FROM sessions s2 WHERE s2.class_ref = cls.id AND s2.date = d::date)
+  ),
+  picked AS (
+    SELECT cand.class_ref, jsonb_agg(to_char(cand.date, 'YYYY-MM-DD') ORDER BY cand.date) AS dates
+      FROM cand CROSS JOIN cfg
+     WHERE cfg.mirror
+        OR NOT EXISTS (SELECT 1 FROM attendance a
+                        WHERE a.session_ref = cand.session_ref
+                          AND (a.mark IS DISTINCT FROM 'O' OR a.source = 'manual'))
+     GROUP BY cand.class_ref
+  )
+  SELECT jsonb_build_object(
+    'mirror', cfg.mirror,
+    'days',   cfg.days,
+    'items',  COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+               'class_ref', cls.id, 'class_name', cls.class_name, 'class_id', cls.class_id,
+               'level', cls.level, 'day_night', cls.day_night, 'day_of_week', cls.day_of_week,
+               'start_time', cls.start_time, 'end_time', cls.end_time, 'dates', picked.dates
+             ) ORDER BY cls.class_name)
+        FROM picked JOIN cls ON cls.id = picked.class_ref), '[]'::jsonb)
+  ) FROM cfg;
+$$;
+REVOKE EXECUTE ON FUNCTION get_sync_plan() FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION get_sync_plan() TO anon, authenticated;
+
+-- 開啟時不接受新的禪修班補課／調班登記（學員、學長、櫃台、後台都經過這兩張表）。
+-- 精舍培訓課程補課存在 training_makeups，CTIS 沒有這些資料，不受影響。
+CREATE OR REPLACE FUNCTION _block_when_ctis_mirror()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF _ctis_mirror_on() THEN
+    RAISE EXCEPTION '本精舍以 CTIS 為準，補課與調班請直接登記在 CTIS，隔天會顯示在這裡';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION _block_when_ctis_mirror() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_makeups_ctis_mirror ON makeups;
+CREATE TRIGGER trg_makeups_ctis_mirror BEFORE INSERT ON makeups
+  FOR EACH ROW EXECUTE FUNCTION _block_when_ctis_mirror();
+DROP TRIGGER IF EXISTS trg_transfers_ctis_mirror ON transfers;
+CREATE TRIGGER trg_transfers_ctis_mirror BEFORE INSERT ON transfers
+  FOR EACH ROW EXECUTE FUNCTION _block_when_ctis_mirror();
+
+SELECT set_db_version(12) AS 目前資料庫版本號;

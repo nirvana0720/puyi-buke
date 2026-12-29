@@ -130,7 +130,10 @@
     const warnOn     = (row.extra_json?.warn_out_of_range) !== false; // 預設 true
     const machineCount = row.video_machine_count ?? 5;
 
+    // 「以 CTIS 為準」開關卡片（panel_ctis_mode.js），等下面的畫面放好再畫
+    Promise.resolve().then(() => window.PanelCtisMode && window.PanelCtisMode.render(sb, container.querySelector('#ctis-mode-card')));
     container.innerHTML = `
+      <div id="ctis-mode-card"></div>
       <!-- §1 可開始補課日期 -->
       <div class="buke-card" style="margin-bottom:16px">
         <div class="name" style="font-size:16px;font-weight:500;margin-bottom:12px">可開始補課日期</div>

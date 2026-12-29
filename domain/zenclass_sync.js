@@ -238,11 +238,47 @@ async function syncClasses(sb, opts) {
   return results;
 }
 
+/**
+ * 依資料庫給的清單（get_sync_plan）補抓過去的日子；一次一堂、慢慢抓。
+ * 官方整班都沒有標記的日子（放香、沒上課）略過不寫；連續 3 次失敗就停。
+ * @returns { ok, blank, failed, total, stopped, message }
+ */
+async function refetchPlan(sb, opts) {
+  const { apiBase, unitId, plan, onProgress } = opts;
+  const fetchFn = opts.fetchFn || ((url, init) => fetch(url, init));
+  const pauseMs = opts.pauseMs != null ? opts.pauseMs : 200;
+  const jobs = [];
+  ((plan && plan.items) || []).forEach(c => (c.dates || []).forEach(d => jobs.push({ cls: c, dateStr: d })));
+  const out = { ok: 0, blank: 0, failed: 0, total: jobs.length, stopped: false, message: '' };
+  let streak = 0;
+  for (let i = 0; i < jobs.length; i++) {
+    const { cls, dateStr } = jobs[i];
+    if (onProgress) onProgress(i + 1, jobs.length, cls, dateStr);
+    try {
+      const items = await fetchAttendRecords(fetchFn, apiBase, dateStr, cls.class_id, unitId);
+      const records = buildPRecords(items);
+      if (!records.some(r => r.mark)) { out.blank++; streak = 0; continue; }
+      const { data, error } = await sb.rpc('ingest_kiosk_attendance', {
+        p_unit_id: unitId, p_date: dateStr, p_class: buildPClass(cls), p_records: records,
+      });
+      if (error) throw zenError('db', '寫入補課系統失敗，請稍後再試', error);
+      if (data && data.skipped) out.blank++; else out.ok++;
+      streak = 0;
+    } catch (e) {
+      if (typeof console !== 'undefined') console.warn('[zenclass] 補抓失敗', cls.class_name, dateStr, e.detail || e);
+      out.failed++; out.message = friendlyError(e);
+      if (++streak >= 3) { out.stopped = true; break; }
+    }
+    if (pauseMs) await new Promise(r => setTimeout(r, pauseMs));
+  }
+  return out;
+}
+
 const ZenclassSync = {
   ZEN_DOW, ZEN_ATTEND_INCLUDES,
   isValidDateStr, weekdayOf, taipeiToday, pickClassesForDate, isManualClass,
   buildPClass, buildPRecords, friendlyError, zenError, zenFetchJson, fetchWithTimeout,
-  fetchAttendRecords, fetchDateInfos, syncClasses,
+  fetchAttendRecords, fetchDateInfos, syncClasses, refetchPlan,
 };
 
 if (typeof window !== 'undefined') window.ZenclassSync = ZenclassSync;

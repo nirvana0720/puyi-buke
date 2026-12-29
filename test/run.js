@@ -342,6 +342,43 @@ function assertEqual(actual, expected, label) {
       assertEqual(withTransfer.members.map(m => m.name).sort(), ['測試甲', '測試乙'].sort(), '本班名單');
     });
 
+    // ── 2026-12-29 「以 CTIS 為準」開關（資料庫第 12 號）─────────────
+    const mirror = on => rpc('test_set_ctis_mirror', { p_on: on });
+    const absentMark = async mkId => (await state(mkId)).mark;
+    const ingestAbsentDay = mark => rpc('ingest_kiosk_attendance', {
+      p_unit_id: 'TESTUNIT', p_date: seed.absence_date,
+      p_class: { class_id: 'TEST-CLASS-01', class_name: '測試班', level: '中', day_night: '夜', day_of_week: '三', start_time: '19:00', end_time: '21:00' },
+      p_records: [{ member_id: '900000001', name: '測試甲', mark }],
+    });
+
+    await test('以 CTIS 為準：關閉時，人工確認的 M 不會被同步蓋掉', async () => {
+      await mirror(false);
+      const mk = await newMakeup();
+      await attend(mk);
+      await rpc('kiosk_makeup_complete', { p_staff_id: S(), p_makeup_id: mk });
+      await ingestAbsentDay('V');
+      assertEqual(await absentMark(mk), 'M', '關閉時的標記');
+      assertEqual((await rpc('get_sync_plan', {})).days, 14, '補抓天數');
+      await undo(await latestAttendanceId(mk));
+    });
+
+    await test('以 CTIS 為準：開啟時照官方改寫、整班空白不寫、不能再登記補課', async () => {
+      const mk = await newMakeup();
+      try {
+        await mirror(true);
+        assertEqual(await rpc('get_ctis_mode', {}), { mirror: true }, '開關');
+        await ingestAbsentDay('M');
+        assertEqual(await absentMark(mk), 'M', '跟著官方改成 M');
+        assertEqual((await ingestAbsentDay(null)).skipped, true, '整班空白要跳過');
+        assertEqual(await absentMark(mk), 'M', '跳過後標記不變');
+        assertEqual((await rpc('get_sync_plan', {})).days, 60, '重抓天數');
+        await expectError(newMakeup(), '以 CTIS 為準');
+        await ingestAbsentDay('O');
+      } finally {
+        await mirror(false);
+      }
+    });
+
   }
 
   console.log('');

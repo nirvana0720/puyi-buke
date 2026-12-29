@@ -263,6 +263,18 @@ function renderTodayRegistrations(regs, callbacks) {
   });
 }
 
-if (typeof window !== 'undefined') {
-  window.KioskAlerts = { renderAttendanceAlerts, renderTodayRegistrations };
+/**
+ * 2026-12-29：同一位學員連補兩堂、都約同一個時間時，第一堂還在看，第二堂過 1 小時就會被當成沒來。
+ * 今天已經有影片補課到場紀錄的人，把他「今天」的其他堂從未到場提醒拿掉（卡片仍在「今日補課」）；
+ * 隔天還沒補的話，日期不是今天了，提醒會再出現。
+ */
+function withoutCameToday(noShow, todayLog, today) {
+  const key = r => `${r.member_name}｜${r.class_name}`;
+  const came = new Set((todayLog || []).filter(r => r.makeup_id).map(key));
+  return (noShow || []).filter(r => !(r.planned_date === today && came.has(key(r))));
 }
+
+if (typeof window !== 'undefined') {
+  window.KioskAlerts = { renderAttendanceAlerts, renderTodayRegistrations, withoutCameToday };
+}
+if (typeof module !== 'undefined') module.exports = { withoutCameToday };

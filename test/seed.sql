@@ -238,5 +238,14 @@ $$;
 REVOKE EXECUTE ON FUNCTION test_set_transfer_day(text, int) FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION test_set_transfer_day(text, int) TO anon;
 
+-- ============================================================
+-- 2026-12-29 新增：「以 CTIS 為準」測試用輔助 RPC（只存在測試專案）
+-- ============================================================
+CREATE OR REPLACE FUNCTION test_set_ctis_mirror(p_on boolean)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public
+AS $$ UPDATE settings SET ctis_mirror = p_on WHERE class_ref IS NULL; $$;
+REVOKE EXECUTE ON FUNCTION test_set_ctis_mirror(boolean) FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION test_set_ctis_mirror(boolean) TO anon;
+
 -- 建一次今天的假資料；驗收：應該要看到 staff_id 跟兩個 member 的 id 都不是 null
 SELECT test_reseed();

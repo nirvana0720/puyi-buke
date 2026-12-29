@@ -36,7 +36,9 @@
         <button id="zs-run" class="buke-btn">開始同步</button>
       </div>
       <div id="zs-progress" style="font-size:15px;color:var(--muted);min-height:22px"></div>
-      <div id="zs-result"></div>`;
+      <div id="zs-result"></div>
+      <div id="zs-refetch"></div>`;
+    renderRefetch(sb, container.querySelector('#zs-refetch'));
 
     const dateEl = container.querySelector('#zs-date');
     const classEl = container.querySelector('#zs-class');
@@ -102,6 +104,40 @@
         runEl.disabled = false; dateEl.disabled = false; classEl.disabled = false;
         runEl.textContent = '開始同步';
       }
+    });
+  }
+
+  /** 補抓過去的日子：要抓哪些由資料庫決定（一般精舍＝最近 14 天漏掉的；以 CTIS 為準＝最近 60 天全部） */
+  async function renderRefetch(sb, el) {
+    const { data: plan, error } = await sb.rpc('get_sync_plan');
+    if (error || !plan) return;   // 資料庫還沒執行第 12 號：不顯示這一塊
+    const count = (plan.items || []).reduce((n, c) => n + (c.dates || []).length, 0);
+    el.innerHTML = `
+      <div class="buke-card" style="margin-top:22px">
+        <div style="font-size:18px;font-weight:500;margin-bottom:6px">${plan.mirror ? `重抓最近 ${plan.days} 天` : '補抓漏掉的日子'}</div>
+        <p style="font-size:15px;color:var(--muted);line-height:1.7;margin:0 0 12px">${plan.mirror
+          ? '本精舍以 CTIS 為準：現場電腦每天會自動重抓一次。剛在 CTIS 補登、想馬上看到時，再按這裡。'
+          : `現場電腦每天會自動檢查最近 ${plan.days} 天，補上沒抓到的日子；已有的出席和補課紀錄不會改動。`}</p>
+        ${count
+          ? `<button type="button" class="buke-btn" id="zs-refetch-run">${plan.mirror ? '重抓' : '檢查並補抓'}（${count} 堂）</button>`
+          : '<div style="font-size:16px;color:var(--ok-tx)">✅ 最近沒有漏掉的日子</div>'}
+        <div id="zs-refetch-msg" style="font-size:16px;margin-top:10px" aria-live="polite"></div>
+      </div>`;
+    const btn = el.querySelector('#zs-refetch-run');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (_running) return;
+      _running = true; btn.disabled = true;
+      const msg = el.querySelector('#zs-refetch-msg');
+      try {
+        const r = await Z.refetchPlan(sb, {
+          apiBase: CONFIG.API_BASE || 'https://zenclass.ctcm.org.tw', unitId: CONFIG.UNIT_ID, plan,
+          onProgress: (i, n, cls, d) => { msg.textContent = `第 ${i}／${n} 堂：${cls.class_name} ${d}…`; },
+        });
+        msg.textContent = `${r.failed ? '⚠' : '✅'} 更新 ${r.ok} 堂`
+          + (r.blank ? `，${r.blank} 堂官方沒有出席資料（放香或沒上課）` : '')
+          + (r.failed ? `，${r.failed} 堂失敗：${r.message}` : '') + (r.stopped ? '，先停止，請稍後再按一次' : '');
+      } finally { _running = false; btn.disabled = false; }
     });
   }
 

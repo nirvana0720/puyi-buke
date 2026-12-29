@@ -345,3 +345,13 @@ details.group-details > summary.buke-section .buke-badge { margin-left: 8px; }
 .easy-confirm-no { background: var(--surface); color: var(--header); }
 .easy-confirm-box > button:disabled { opacity: .5; cursor: default; }
 .easy-confirm-box button:focus-visible, .easy-date button:focus-visible { outline: 3px solid var(--warn-bar); outline-offset: 2px; }
+
+/* ── 以 CTIS 為準（ui/ctis_mode.js 打開時才在 <html> 加 ctis-mirror）── */
+.ctis-note { display: none; margin: 0 0 14px; padding: 12px 16px; font-size: 17px; line-height: 1.6;
+  background: var(--warn-bg); color: var(--warn-tx); border-radius: var(--r-md); }
+.ctis-mirror .ctis-note { display: block; }
+.ctis-mirror [data-ctis-hide],
+.ctis-mirror [data-toggle-form], .ctis-mirror [data-reschedule-toggle],   /* 學員：登記補課、重新預約 */
+.ctis-mirror [data-inner="transfer"],                                     /* 學員：我要日↔夜間調班補課 */
+.ctis-mirror [data-tab-panel="panel-mk-register"],
+.ctis-mirror [data-tab-panel="panel-tr-register"] { display: none !important; }   /* 櫃台：現場登記 */

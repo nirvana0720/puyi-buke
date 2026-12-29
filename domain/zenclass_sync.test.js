@@ -149,5 +149,18 @@ const Z = require('./zenclass_sync');
     e => e.kind === 'network' && e.message.indexOf('國內網路') !== -1);
   assert.strictEqual(calls2, 2);
 
+  // refetchPlan（2026-12-29）：整班空白略過、清單每堂各抓一次、連續 3 次失敗就停
+  {
+    const sent = [];
+    const sb2 = { rpc: async (f, p) => { sent.push(p.p_date); return { data: { synced: 1 }, error: null }; } };
+    const plan = { items: [{ class_name: '甲', class_id: 'C1', dates: ['2026-12-15', '2026-12-22'] }] };
+    const f1 = async url => ({ status: 200, json: async () => ({ errCode: 200, items: [{ memberId: 'A', attendMark: url.includes('2026-12-15') ? null : 'M' }] }) });
+    const r1 = await Z.refetchPlan(sb2, { apiBase: 'x', unitId: 'U', plan, fetchFn: f1, pauseMs: 0 });
+    assert.deepStrictEqual([r1.ok, r1.blank, r1.failed, sent], [1, 1, 0, ['2026-12-22']]);
+    const bad = async () => ({ status: 200, json: async () => ({ errCode: 500 }) });
+    const r2 = await Z.refetchPlan(sb2, { apiBase: 'x', unitId: 'U', fetchFn: bad, pauseMs: 0, plan: { items: [{ class_name: '甲', class_id: 'C1', dates: ['1', '2', '3', '4'] }] } });
+    assert.deepStrictEqual([r2.failed, r2.stopped, r2.total], [3, true, 4]);
+  }
+
   console.log('✅ zenclass_sync.test.js 全部通過');
 })().catch(e => { console.error('❌', e); process.exit(1); });

@@ -388,7 +388,7 @@ function buildUnregisteredSection(items, mode, leaderDbId, sb) {
     const opTd = overdue
       ? `<td style="padding:5px 8px;color:var(--danger-tx)">已超過補課期限</td>`
       : `<td style="padding:5px 8px">
-           <button id="${btnId}" class="buke-btn small">代為登記補課</button>
+           <button id="${btnId}" data-ctis-hide class="buke-btn small">代為登記補課</button>
            <div id="${formId}" style="display:none;margin-top:6px"></div>
          </td>`;
     const tr = document.createElement('tr');

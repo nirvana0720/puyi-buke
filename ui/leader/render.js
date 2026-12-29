@@ -367,9 +367,9 @@ function buildCard(m, sectionCls, needCredit, leaderDbId, sb) {
     <div class="detail">${detailText}</div>
     <div class="card-actions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
       ${hasUnreg
-        ? `<button id="${proxyBtnId}" class="buke-btn small">代為登記補課（${availableUnreg.length} 堂）</button>`
+        ? `<button id="${proxyBtnId}" data-ctis-hide class="buke-btn small">代為登記補課（${availableUnreg.length} 堂）</button>`
         : ''}
-      <button id="${tfrBtnId}" class="buke-btn small" style="background:#1B4332;color:#fff">代為日↔夜間調班補課</button>
+      <button id="${tfrBtnId}" data-ctis-hide class="buke-btn small" style="background:#1B4332;color:#fff">代為日↔夜間調班補課</button>
     </div>
     ${hasUnreg ? `<div id="${proxyFormId}" style="display:none;margin-top:6px"></div>` : ''}
     <div id="${tfrFormId}" style="display:none;margin-top:6px"></div>

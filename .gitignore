@@ -56,3 +56,6 @@ grabber/schedule_sync_v7_check.ps1
 
 # 2026-12-15：普宜本機用的發布腳本（推 release 分支），各精舍不需要
 release.bat
+
+# 現場同步程式的補抓進度（每台電腦自己的）
+grabber/node_syncer/refetch_state.json
