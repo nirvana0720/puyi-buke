@@ -204,13 +204,13 @@
   <div class="buke-wrap">
 
     <!-- 現場登記／預約：分頁式，同時只會開一個，選中的整塊變深棗紅色（移到最上面，最常用） -->
-    <div class="kiosk-regtabs">
+    <div class="kiosk-regtabs" data-ctis-hide>
       <button class="kiosk-regtab" data-tab-panel="panel-mk-register">現場登記預約補課</button>
       <button class="kiosk-regtab" data-tab-panel="panel-training-register">現場登記培訓補課</button>
       <button class="kiosk-regtab" data-tab-panel="panel-tr-register">現場登記日↔夜間調班補課</button>
     </div>
 
-    <div class="ctis-note">本精舍以 CTIS 為準：補課和調班請直接登記在 CTIS，隔天會顯示在補課系統。</div>
+    <div class="ctis-note">本精舍以 CTIS 為準，不使用櫃台登記。補課和調班請登記在 CTIS，隔天會顯示在補課系統。</div>
     <div id="panel-mk-register" class="kiosk-regpanel" style="display:none">
       <div style="font-size:15px;margin-bottom:8px">輸入學員 9 碼編號，或直接輸入姓名查詢</div>
       <form id="mk-lookup-form" style="display:flex;gap:8px;align-items:center">
@@ -251,7 +251,7 @@
     <div id="kiosk-attendance-alerts"></div>
 
     <!-- 今日調班 -->
-    <div class="kiosk-section">
+    <div class="kiosk-section" data-ctis-hide>
       <div class="kiosk-section-title kiosk-collapse-toggle" data-collapse-target="kiosk-transfers">
         <span class="kiosk-collapse-arrow">▼</span> <span id="kiosk-title-transfers">今日日↔夜間調班補課</span>
       </div>
@@ -259,7 +259,7 @@
     </div>
 
     <!-- 今日補課 -->
-    <div class="kiosk-section">
+    <div class="kiosk-section" data-ctis-hide>
       <div class="kiosk-section-title kiosk-collapse-toggle" data-collapse-target="kiosk-makeups">
         <span class="kiosk-collapse-arrow">▼</span> <span id="kiosk-title-makeups">今日補課</span>
       </div>
@@ -267,13 +267,13 @@
     </div>
 
     <!-- 今日培訓補課（2026-12-21 移到今日補課下方、未來調班上方） -->
-    <div class="kiosk-section">
+    <div class="kiosk-section" data-ctis-hide>
       <div class="kiosk-section-title" id="kiosk-title-training">今日培訓補課</div>
       <div id="kiosk-training-makeups"></div>
     </div>
 
     <!-- 未來日↔夜間調班補課 -->
-    <div class="kiosk-section kiosk-section-warn">
+    <div class="kiosk-section kiosk-section-warn" data-ctis-hide>
       <div class="kiosk-upcoming-title">
         <span>未來日↔夜間調班補課</span>
         <div class="kiosk-daypills" data-daypills="upcoming-transfers">
@@ -286,7 +286,7 @@
     </div>
 
     <!-- 未來預約補課 -->
-    <div class="kiosk-section kiosk-section-makeup">
+    <div class="kiosk-section kiosk-section-makeup" data-ctis-hide>
       <div class="kiosk-upcoming-title">
         <span>未來預約補課</span>
         <div class="kiosk-daypills" data-daypills="upcoming-makeups">
@@ -299,7 +299,7 @@
     </div>
 
     <!-- 今日到場記錄 -->
-    <div class="kiosk-listcard">
+    <div class="kiosk-listcard" data-ctis-hide>
       <div class="kiosk-listcard-title">📋 今日到場記錄</div>
       <div id="kiosk-today-log">
         <p class="kiosk-listempty">今日尚無補課到場記錄。</p>
@@ -307,7 +307,7 @@
     </div>
 
     <!-- 今日登記清單 -->
-    <div class="kiosk-listcard">
+    <div class="kiosk-listcard" data-ctis-hide>
       <div class="kiosk-listcard-title kiosk-collapse-toggle" data-collapse-target="kiosk-today-registrations">
         <span class="kiosk-collapse-arrow">▼</span> 📝 今日登記清單
       </div>
@@ -318,7 +318,7 @@
 
     <!-- 偶爾才用：查過去的培訓補課、補按漏掉的到場紀錄 -->
     <div style="text-align:center;margin:24px 0 8px">
-      <button id="btn-other-day" type="button" class="buke-btn buke-btn-ghost" style="font-size:15px;padding:8px 18px">查看其他日期</button>
+      <button id="btn-other-day" data-ctis-hide type="button" class="buke-btn buke-btn-ghost" style="font-size:15px;padding:8px 18px">查看其他日期</button>
     </div>
 
   </div><!-- /.buke-wrap -->

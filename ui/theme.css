@@ -352,6 +352,5 @@ details.group-details > summary.buke-section .buke-badge { margin-left: 8px; }
 .ctis-mirror .ctis-note { display: block; }
 .ctis-mirror [data-ctis-hide],
 .ctis-mirror [data-toggle-form], .ctis-mirror [data-reschedule-toggle],   /* 學員：登記補課、重新預約 */
-.ctis-mirror [data-inner="transfer"],                                     /* 學員：我要日↔夜間調班補課 */
-.ctis-mirror [data-tab-panel="panel-mk-register"],
-.ctis-mirror [data-tab-panel="panel-tr-register"] { display: none !important; }   /* 櫃台：現場登記 */
+.ctis-mirror [data-inner="transfer"], .ctis-mirror [data-inner="training"] { display: none !important; }   /* 學員：調班、培訓補課分頁 */
+/* 櫃台的登記按鈕與名單、後台的培訓選單：直接在該元素加 data-ctis-hide */

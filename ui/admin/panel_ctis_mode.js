@@ -17,6 +17,7 @@
       return;
     }
     const on = !!row.ctis_mirror;
+    document.documentElement.classList.toggle('ctis-mirror', on);   // 左邊選單馬上跟著變，不用重新整理
     el.innerHTML = card(`
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
         <span style="font-size:17px">目前：<strong>${on ? '已打開' : '關閉'}</strong></span>
@@ -26,11 +27,11 @@
     el.querySelector('#ctis-toggle').addEventListener('click', async () => {
       const ok = await window.EasyConfirm.ask(on ? {
         title: '要關閉「以 CTIS 為準」嗎？',
-        html: '關閉後，學員和櫃台可以再登記補課、調班。<br>已經從 CTIS 抓來的出缺勤會保留。',
+        html: '關閉後，學員和櫃台可以再登記補課、調班，培訓補課也會再出現。<br>已經從 CTIS 抓來的出缺勤會保留。',
         okText: '是，關閉', noText: '不要，維持打開',
       } : {
         title: '確定要打開「以 CTIS 為準」嗎？',
-        html: '打開後：<br>・每天重抓最近 60 天，<strong>人工改過的標記會被 CTIS 蓋掉</strong><br>・日補（D）、夜補（N）會變成 CTIS 的標記<br>・學員、學長、櫃台不能再登記補課和調班<br><br>蓋掉的標記無法自動還原，建議先到「稽核比對」下載一份差異表留底。',
+        html: '打開後：<br>・每天重抓最近 60 天，<strong>人工改過的標記會被 CTIS 蓋掉</strong><br>・日補（D）、夜補（N）會變成 CTIS 的標記<br>・學員、學長、櫃台不能再登記補課和調班<br>・精舍培訓課程補課也會隱藏（已有的資料會保留）<br><br>蓋掉的標記無法自動還原，建議先到「稽核比對」下載一份差異表留底。',
         okText: '是，我們不用櫃台登記，打開', noText: '不要，維持關閉',
       });
       if (!ok) return;
